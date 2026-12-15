@@ -101,6 +101,51 @@ if product:
 
     profit = selling_price - product_cost - shipping - fees
     margin = profit / selling_price * 100 if selling_price > 0 else 0
+    
+    st.divider()
+    st.subheader("🚀 Product Opportunity Score")
+
+    st.write("Enter research estimates to calculate your product score.")
+
+    trends_score = st.slider(
+        "Google Trends demand score",
+        0, 100, 50,
+        help="Use your own assessment of Google Trends demand."
+    )
+
+    competition_score = st.slider(
+        "Competition opportunity score",
+        0, 100, 50,
+        help="Higher means less competition and more opportunity."
+    )
+
+    price_score = 50
+    if not competitors.empty:
+        if selling_price > 0:
+            price_score = max(0, min(100, int(
+                50 + ((average_price - selling_price) / selling_price) * 100
+            )))
+
+    profit_score = max(0, min(100, int(margin * 2)))
+
+    opportunity_score = int(
+        trends_score * 0.30
+        + profit_score * 0.35
+        + competition_score * 0.20
+        + price_score * 0.15
+    )
+
+    st.metric("Estimated Product Opportunity Score", f"{opportunity_score}/100")
+
+    if opportunity_score >= 75:
+        st.success("Strong estimated opportunity. Verify the market before investing.")
+    elif opportunity_score >= 50:
+        st.info("Moderate estimated opportunity. More research is recommended.")
+    else:
+        st.warning("Weak estimated opportunity. Review pricing, demand, and costs.")
+
+    st.caption("This is an experimental estimate, not a validated prediction. Demand and competition scores are manually assessed.")
+
 
     a, b = st.columns(2)
     a.metric("Estimated profit per sale", f"${profit:.2f}")
