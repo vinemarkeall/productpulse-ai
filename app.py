@@ -12,7 +12,6 @@ st.set_page_config(
     layout="wide"
 )
 
-# Connect to Supabase
 if "supabase" not in st.session_state:
     st.session_state.supabase = create_client(
         st.secrets["SUPABASE_URL"],
