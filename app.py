@@ -12,6 +12,73 @@ st.set_page_config(
     layout="wide"
 )
 
+# Connect to Supabase
+@st.cache_resource
+def get_supabase():
+    return create_client(
+        st.secrets["SUPABASE_URL"],
+        st.secrets["SUPABASE_KEY"]
+    )
+
+supabase = get_supabase()
+
+# Customer authentication
+if "user" not in st.session_state:
+    st.session_state.user = None
+
+if st.session_state.user is None:
+    st.title("📊 ProductPulse AI")
+    st.subheader("Welcome! Log in or create an account.")
+
+    login_tab, signup_tab = st.tabs(["Log In", "Sign Up"])
+
+    with login_tab:
+        email = st.text_input("Email address", key="login_email")
+        password = st.text_input(
+            "Password", type="password", key="login_password"
+        )
+
+        if st.button("Log In"):
+            try:
+                result = supabase.auth.sign_in_with_password({
+                    "email": email,
+                    "password": password
+                })
+                st.session_state.user = result.user
+                st.rerun()
+            except Exception:
+                st.error("Login failed. Check your email and password.")
+
+    with signup_tab:
+        new_email = st.text_input("Email address", key="signup_email")
+        new_password = st.text_input(
+            "Create password", type="password", key="signup_password"
+        )
+
+        if st.button("Create Account"):
+            try:
+                result = supabase.auth.sign_up({
+                    "email": new_email,
+                    "password": new_password
+                })
+                if result.session:
+                    st.session_state.user = result.user
+                    st.rerun()
+                else:
+                    st.success("Check your email to confirm your account.")
+            except Exception:
+                st.error("Signup failed. Check your details and try again.")
+
+    st.stop()
+
+st.sidebar.write("Logged in as:", st.session_state.user.email)
+
+if st.sidebar.button("Log Out"):
+    supabase.auth.sign_out()
+    st.session_state.user = None
+    st.rerun()
+
+
 st.title("📊 ProductPulse AI")
 st.caption("Research products. Understand competition. Make smarter decisions.")
 
