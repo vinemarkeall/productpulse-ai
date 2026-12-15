@@ -39,26 +39,7 @@ if st.session_state.user is None:
     st.title("📊 ProductPulse AI")
     st.subheader("Welcome! Log in or create an account.")
 
-    login_tab, signup_tab = st.tabs(["Log In", "Sign Up"])
-    st.divider()
-st.subheader("Forgot your password?")
-
-reset_email = st.text_input(
-    "Enter your account email",
-    key="reset_email"
-)
-
-if st.button("Send Password Reset Email"):
-    try:
-        supabase.auth.reset_password_for_email(
-            reset_email,
-            options={
-                "redirect_to": "https://frvq8wzls62ycycdmnwc3t.streamlit.app"
-            }
-        )
-        st.success("Password reset email sent. Check your inbox.")
-    except Exception:
-        st.error("Could not send reset email. Check your email address.")
+        login_tab, signup_tab = st.tabs(["Log In", "Sign Up"])
 
     with login_tab:
         email = st.text_input("Email address", key="login_email")
@@ -76,6 +57,26 @@ if st.button("Send Password Reset Email"):
                 st.rerun()
             except Exception:
                 st.error("Login failed. Check your email and password.")
+
+        st.divider()
+        st.subheader("Forgot your password?")
+
+        reset_email = st.text_input(
+            "Enter your account email",
+            key="reset_email"
+        )
+
+        if st.button("Send Password Reset Email"):
+            try:
+                supabase.auth.reset_password_for_email(
+                    reset_email,
+                    options={
+                        "redirect_to": "https://frvq8wzls62ycycdmnwc3t.streamlit.app"
+                    }
+                )
+                st.success("Password reset email sent. Check your inbox.")
+            except Exception:
+                st.error("Could not send reset email. Check your email address.")
 
     with signup_tab:
         new_email = st.text_input("Email address", key="signup_email")
