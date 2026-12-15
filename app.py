@@ -39,7 +39,7 @@ if st.session_state.user is None:
     st.title("📊 ProductPulse AI")
     st.subheader("Welcome! Log in or create an account.")
 
-        login_tab, signup_tab = st.tabs(["Log In", "Sign Up"])
+    login_tab, signup_tab = st.tabs(["Log In", "Sign Up"])
 
     with login_tab:
         email = st.text_input("Email address", key="login_email")
