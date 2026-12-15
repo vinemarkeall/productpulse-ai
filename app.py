@@ -177,7 +177,6 @@ if product:
     else:
         st.warning("Weak estimated opportunity. Review pricing, demand, and costs.")
 
-    st.caption("This is an experimental estimate, not a validated prediction. Demand and competition scores are manually assessed.")
 
 
     a, b = st.columns(2)
