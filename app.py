@@ -144,11 +144,7 @@ if product:
             "Google Trends is temporarily unavailable. "
             "The opportunity score will use zero for demand."
         )
- 
-        "Google Trends demand score",
-        0, 100, 50,
-        help="Use your own assessment of Google Trends demand."
-    )
+    
 
     competition_score = st.slider(
         "Competition opportunity score",
