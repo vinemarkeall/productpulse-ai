@@ -20,8 +20,6 @@ if "supabase" not in st.session_state:
 
 supabase = st.session_state.supabase
 
-supabase =
-
 # Customer authentication
 if "user" not in st.session_state:
     st.session_state.user = None
