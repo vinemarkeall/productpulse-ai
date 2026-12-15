@@ -1,5 +1,6 @@
 
 import streamlit as st
+from supabase import create_client
 from pytrends.request import TrendReq
 import pandas as pd
 from urllib.parse import quote_plus
