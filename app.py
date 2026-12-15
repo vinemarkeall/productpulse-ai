@@ -99,7 +99,11 @@ if st.button("Send Password Reset Email"):
 
     st.stop()
 
-st.sidebar.write("Logged in as:", st.session_state.user.email)
+user_email = getattr(st.session_state.user, "email", None)
+if isinstance(st.session_state.user, dict):
+    user_email = st.session_state.user.get("email")
+
+st.sidebar.write("Logged in as:", user_email or "Account")
 
 if st.sidebar.button("Log Out"):
     supabase.auth.sign_out()
