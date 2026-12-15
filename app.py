@@ -20,7 +20,7 @@ if "supabase" not in st.session_state:
 
 supabase = st.session_state.supabase
 
-supabase = get_supabase()
+supabase =
 
 # Customer authentication
 if "user" not in st.session_state:
