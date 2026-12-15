@@ -13,12 +13,13 @@ st.set_page_config(
 )
 
 # Connect to Supabase
-@st.cache_resource
-def get_supabase():
-    return create_client(
+if "supabase" not in st.session_state:
+    st.session_state.supabase = create_client(
         st.secrets["SUPABASE_URL"],
         st.secrets["SUPABASE_KEY"]
     )
+
+supabase = st.session_state.supabase
 
 supabase = get_supabase()
 
