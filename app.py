@@ -19,6 +19,17 @@ if "supabase" not in st.session_state:
     )
 
 supabase = st.session_state.supabase
+# Handle email confirmation redirect
+code = st.query_params.get("code")
+
+if code:
+    try:
+        result = supabase.auth.exchange_code_for_session(code)
+        st.session_state.user = result.user
+        st.query_params.clear()
+        st.rerun()
+    except Exception:
+        st.error("Email verification failed. Please try signing up again.")
 
 # Customer authentication
 if "user" not in st.session_state:
