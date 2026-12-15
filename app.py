@@ -108,7 +108,43 @@ if product:
 
     st.write("Enter research estimates to calculate your product score.")
 
-    trends_score = st.slider(
+   
+    try:
+        pytrends = TrendReq(hl="en-US", tz=300)
+
+        pytrends.build_payload(
+            [product],
+            cat=0,
+            timeframe="today 12-m",
+            geo="US"
+        )
+
+        trends_data = pytrends.interest_over_time()
+
+        if not trends_data.empty:
+            values = trends_data[product].dropna()
+            trends_score = int(round(values.tail(13).mean()))
+
+            st.metric(
+                "Google Trends Search Interest",
+                f"{trends_score}/100"
+            )
+
+            st.caption(
+                "Based on recent Google Trends interest. "
+                "This measures relative search interest, not sales."
+            )
+        else:
+            trends_score = 0
+            st.warning("Google Trends returned no data.")
+
+    except Exception:
+        trends_score = 0
+        st.warning(
+            "Google Trends is temporarily unavailable. "
+            "The opportunity score will use zero for demand."
+        )
+ 
         "Google Trends demand score",
         0, 100, 50,
         help="Use your own assessment of Google Trends demand."
