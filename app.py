@@ -1,5 +1,6 @@
 
 import streamlit as st
+from pytrends.request import TrendReq
 import pandas as pd
 from urllib.parse import quote_plus
 from datetime import date
