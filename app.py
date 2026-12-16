@@ -583,6 +583,11 @@ if page == "Overview":
 
 # ---------- Research ----------
 elif page == "Research":
+    st.markdown(
+        '<div class="pp-hero"><div class="pp-eyebrow">RESEARCH WORKSPACE</div><h1>Research before you invest.</h1><p>Bring competitor observations, demand signals, and real cost assumptions together before making a product decision.</p></div>',
+        unsafe_allow_html=True,
+    )
+    st.markdown('<div class="pp-section-label">01 · CHOOSE A PRODUCT</div>', unsafe_allow_html=True)
     st.title("Product research")
     st.write("Build a practical snapshot of competition, demand signals, and estimated unit economics.")
     with st.form("product_form"):
@@ -601,8 +606,8 @@ elif page == "Research":
         st.stop()
 
     encoded = quote_plus(product)
-    st.markdown(f"### Researching: **{product}**")
-    st.caption("Marketplace links open live search results. Verify listing details yourself before entering them.")
+    st.markdown(f'<div class="pp-card" style="margin:.8rem 0 1rem"><div class="pp-section-label">ACTIVE RESEARCH</div><h3 style="font-size:1.25rem;margin:.15rem 0">{escape(product)}</h3><p>Marketplace links open live search results. Verify listing details yourself before entering them.</p></div>', unsafe_allow_html=True)
+    st.markdown('<div class="pp-section-label">02 · REVIEW THE MARKET</div>', unsafe_allow_html=True)
     c1, c2, c3 = st.columns(3)
     with c1:
         st.link_button("Search Amazon ↗", f"https://www.amazon.com/s?k={encoded}", use_container_width=True)
@@ -651,6 +656,7 @@ elif page == "Research":
         st.info("No competitor listings saved for this product yet.")
 
     st.divider()
+    st.markdown('<div class="pp-section-label">03 · UNDERSTAND YOUR UNIT ECONOMICS</div>', unsafe_allow_html=True)
     st.subheader("Profit calculator")
     st.caption("Model the costs that reduce what you keep from each sale. Use a per-unit estimate for advertising, returns, and other variable expenses.")
     st.caption("Start with your own expected selling price and supplier quote. All fields begin at $0 so sample assumptions are not mistaken for your actual economics.")
@@ -690,6 +696,7 @@ elif page == "Research":
     st.caption("This is a simple estimate, not accounting, tax, or investment advice. Actual results depend on all costs and operating conditions.")
 
     st.divider()
+    st.markdown('<div class="pp-section-label">04 · CHECK DEMAND SIGNALS</div>', unsafe_allow_html=True)
     st.subheader("Demand signal")
     st.caption("Google Trends reports relative search interest, not units sold, buyer intent, or guaranteed demand.")
     trends_score = 0
@@ -706,6 +713,7 @@ elif page == "Research":
         st.warning("Google Trends is temporarily unavailable. You can still complete the competitor and profit analysis.")
 
     st.divider()
+    st.markdown('<div class="pp-section-label">05 · PRESSURE-TEST THE IDEA</div>', unsafe_allow_html=True)
     st.subheader("Opportunity assessment")
     st.caption("This score is a transparent planning heuristic based partly on your own assessment. It is not a validated market forecast.")
     competition_score = st.slider("How attractive does the competitive landscape look?", min_value=0, max_value=100, value=50, help="Your judgment after reviewing listings. Higher means you believe the opportunity is more attractive.")
@@ -750,6 +758,7 @@ elif page == "Research":
         "data_status": "Marketplace information manually entered by the user; Google Trends is relative search interest; profit and score are estimates.",
     }
     st.divider()
+    st.markdown('<div class="pp-section-label">06 · GET A SECOND OPINION</div>', unsafe_allow_html=True)
     st.subheader("AI research review")
     ai_key = st.secrets.get("OPENAI_API_KEY", "")
     if not ai_key:
@@ -845,6 +854,11 @@ elif page == "Research":
 
 # ---------- Saved reports ----------
 elif page == "Saved reports":
+    st.markdown(
+        '<div class="pp-hero"><div class="pp-eyebrow">YOUR PRODUCT RESEARCH LIBRARY</div><h1>Keep every decision organized.</h1><p>Revisit your assumptions, review estimated unit economics, and export reports when you need them.</p></div>',
+        unsafe_allow_html=True,
+    )
+    st.markdown('<div class="pp-section-label">SAVED RESEARCH</div>', unsafe_allow_html=True)
     st.title("Your research library")
     st.write("Find, review, and export the product research you've saved.")
     reports = load_reports()
@@ -865,6 +879,7 @@ elif page == "Saved reports":
         m3.metric("Most recent report", newest_date or "—")
 
         st.divider()
+        st.markdown('<div class="pp-section-label">FIND A REPORT</div>', unsafe_allow_html=True)
         search_col, sort_col = st.columns([2, 1])
         with search_col:
             report_search = st.text_input(
