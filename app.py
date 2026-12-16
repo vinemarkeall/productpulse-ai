@@ -671,7 +671,7 @@ elif page == "Research":
         score_inputs.append(float(price_score))
         score_weights.append(0.15)
     if len(score_inputs) >= 2:
-        opportunity_score = int(round(sum(v * w for v, w in zip(score_inputs, score_weights) / sum(score_weights)))
+        opportunity_score = int(round(sum(v * w for v, w in zip(score_inputs, score_weights)) / sum(score_weights)))
         st.metric("Experimental opportunity estimate", f"{opportunity_score}/100")
         st.caption(f"Based on {len(score_inputs)} available signals. Missing signals are excluded and remaining weights are rescaled; this is still a planning heuristic, not a market forecast.")
     else:
