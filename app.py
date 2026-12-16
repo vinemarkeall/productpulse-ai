@@ -601,30 +601,39 @@ elif page == "Research":
     st.subheader("Profit calculator")
     st.caption("Model the costs that reduce what you keep from each sale. Use a per-unit estimate for advertising, returns, and other variable expenses.")
     p1, p2, p3 = st.columns(3)
+    st.caption("Start with your own expected selling price and supplier quote. All fields begin at $0 so sample assumptions are not mistaken for your actual economics.")
     with p1:
-        selling_price = st.number_input("Your selling price ($)", min_value=0.0, value=49.99, step=0.50, key="selling_price")
-        product_cost = st.number_input("Product / supplier cost ($)", min_value=0.0, value=15.00, step=0.50, key="product_cost")
+        selling_price = st.number_input("Your selling price ($)", min_value=0.0, value=0.0, step=0.50, key="selling_price")
+        product_cost = st.number_input("Product / supplier cost ($)", min_value=0.0, value=0.0, step=0.50, key="product_cost")
     with p2:
-        shipping = st.number_input("Shipping / fulfillment ($)", min_value=0.0, value=5.00, step=0.50, key="shipping")
-        fees = st.number_input("Marketplace / payment fees ($)", min_value=0.0, value=5.00, step=0.50, key="fees")
+        shipping = st.number_input("Shipping / fulfillment ($)", min_value=0.0, value=0.0, step=0.50, key="shipping")
+        fees = st.number_input("Marketplace / payment fees ($)", min_value=0.0, value=0.0, step=0.50, key="fees")
     with p3:
         ad_cost = st.number_input("Advertising per sale ($)", min_value=0.0, value=0.0, step=0.50, key="ad_cost")
         returns_cost = st.number_input("Returns / damage allowance ($)", min_value=0.0, value=0.0, step=0.50, key="returns_cost")
     other_costs = st.number_input("Other variable costs per sale ($)", min_value=0.0, value=0.0, step=0.50, key="other_costs")
     total_unit_cost = product_cost + shipping + fees + ad_cost + returns_cost + other_costs
+    calculator_ready = selling_price > 0 and product_cost > 0
     profit = selling_price - total_unit_cost
-    margin = (profit / selling_price * 100) if selling_price > 0 else 0.0
+    margin = (profit / selling_price * 100) if calculator_ready else 0.0
     target_margin = st.slider("Target profit margin", min_value=10, max_value=70, value=30, step=5)
-    target_price = total_unit_cost / (1 - target_margin / 100) if target_margin < 100 else 0.0
+    target_price = total_unit_cost / (1 - target_margin / 100) if calculator_ready else 0.0
     q1, q2, q3, q4 = st.columns(4)
-    q1.metric("Estimated profit per sale", "$" + f"{profit:,.2f}")
-    q2.metric("Estimated profit margin", f"{margin:.1f}%")
-    q3.metric("Break-even selling price", "$" + f"{total_unit_cost:,.2f}")
-    q4.metric(f"Price for {target_margin}% margin", "$" + f"{target_price:,.2f}")
-    if profit < 0:
-        st.warning("Your current inputs show a loss per sale. Review your price and cost assumptions.")
-    elif selling_price > 0:
-        st.success("Your current inputs show a positive estimated contribution before any costs you have not included.")
+    if calculator_ready:
+        q1.metric("Estimated profit per sale", "$" + f"{profit:,.2f}")
+        q2.metric("Estimated profit margin", f"{margin:.1f}%")
+        q3.metric("Break-even selling price", "$" + f"{total_unit_cost:,.2f}")
+        q4.metric(f"Price for {target_margin}% margin", "$" + f"{target_price:,.2f}")
+        if profit < 0:
+            st.warning("Your current inputs show a loss per sale. Review your price and cost assumptions.")
+        else:
+            st.success("Positive estimated contribution based on the costs entered. Add every relevant expense before relying on this estimate.")
+    else:
+        q1.metric("Estimated profit per sale", "—")
+        q2.metric("Estimated profit margin", "—")
+        q3.metric("Break-even selling price", "—")
+        q4.metric(f"Price for {target_margin}% margin", "—")
+        st.info("Enter a selling price and product / supplier cost to calculate unit economics.")
     st.caption("This is a simple estimate, not accounting, tax, or investment advice. Actual results depend on all costs and operating conditions.")
 
     st.divider()
@@ -647,13 +656,27 @@ elif page == "Research":
     st.subheader("Opportunity assessment")
     st.caption("This score is a transparent planning heuristic based partly on your own assessment. It is not a validated market forecast.")
     competition_score = st.slider("How attractive does the competitive landscape look?", min_value=0, max_value=100, value=50, help="Your judgment after reviewing listings. Higher means you believe the opportunity is more attractive.")
-    price_score = 50
+    score_inputs = []
+    score_weights = []
+    if not trend_series.empty:
+        score_inputs.append(float(trends_score))
+        score_weights.append(0.30)
+    if calculator_ready:
+        score_inputs.append(max(0, min(100, margin * 2)))
+        score_weights.append(0.35)
+    score_inputs.append(float(competition_score))
+    score_weights.append(0.20)
     if avg_price is not None and selling_price > 0:
         price_score = max(0, min(100, int(50 + ((avg_price - selling_price) / selling_price) * 100)))
-    profit_score = max(0, min(100, int(margin * 2)))
-    opportunity_score = int(trends_score * 0.30 + profit_score * 0.35 + competition_score * 0.20 + price_score * 0.15)
-    st.metric("Experimental opportunity estimate", f"{opportunity_score}/100")
-    st.caption("Weighting: search interest 30%, estimated margin 35%, your competitive assessment 20%, and entered competitor pricing 15%. Missing or estimated inputs can materially affect the result.")
+        score_inputs.append(float(price_score))
+        score_weights.append(0.15)
+    if len(score_inputs) >= 2:
+        opportunity_score = int(round(sum(v * w for v, w in zip(score_inputs, score_weights) / sum(score_weights)))
+        st.metric("Experimental opportunity estimate", f"{opportunity_score}/100")
+        st.caption(f"Based on {len(score_inputs)} available signals. Missing signals are excluded and remaining weights are rescaled; this is still a planning heuristic, not a market forecast.")
+    else:
+        opportunity_score = 0
+        st.info("Not enough usable information to calculate an opportunity estimate yet. Add real cost inputs and competitor listings, and try the demand signal again.")
 
     # ---------- Export and save ----------
     report_data = {
