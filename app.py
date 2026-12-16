@@ -65,6 +65,15 @@ st.markdown(
         [data-testid="stMetric"] { padding: 12px; }
         div[data-testid="stForm"] { padding: .8rem; }
     }
+    /* ProductPulse dashboard polish */
+    [data-testid="stSidebar"] > div:first-child { padding-top: 1.2rem; }
+    [data-testid="stSidebar"] [data-testid="stMarkdownContainer"] h2 { letter-spacing: -.04em; font-weight: 800; }
+    [data-testid="stSidebar"] [role="radiogroup"] label { border-radius: 10px; padding: .35rem .55rem; }
+    [data-testid="stDataFrame"], [data-testid="stTable"] { border: 1px solid var(--pp-border); border-radius: 12px; overflow: hidden; }
+    [data-testid="stExpander"] { border: 1px solid var(--pp-border); border-radius: 12px; }
+    h1, h2, h3 { letter-spacing: -.035em; }
+    .pp-section-label { color: var(--pp-blue); font-size: .72rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; margin-bottom: .25rem; }
+    .pp-note { border-left: 3px solid var(--pp-blue); padding: .65rem .85rem; background: var(--pp-surface); border-radius: 0 10px 10px 0; color: var(--pp-muted); font-size: .9rem; }
     @media (prefers-reduced-motion: reduce) {
         *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
     }
@@ -500,7 +509,8 @@ def navigate_to(page_name):
 
 with st.sidebar:
     st.markdown("## 📈 ProductPulse")
-    st.caption("Your product research workspace")
+    st.caption("PRODUCT RESEARCH WORKSPACE")
+    st.markdown('<div class="pp-note">Research smarter. Understand the numbers. Make informed decisions.</div>', unsafe_allow_html=True)
     st.divider()
     page = st.radio("Workspace", ["Overview", "Research", "Product comparison", "Saved reports", "Plans & billing", "Legal & support", "Account"], key="page", label_visibility="collapsed")
     st.divider()
@@ -522,9 +532,9 @@ with st.sidebar:
 if page == "Overview":
     st.markdown(
         """
-        <div class="pp-hero"><div class="pp-eyebrow">Your research, organized</div>
-        <h1>Turn product ideas into informed decisions.</h1>
-        <p>Start with a product, review real marketplace listings, estimate your unit economics, and save what you learn.</p></div>
+        <div class="pp-hero"><div class="pp-eyebrow">PRODUCT RESEARCH · PROFIT PLANNING</div>
+        <h1>Find clarity before you commit.</h1>
+        <p>Research products, compare the listings you verify, model your costs, and keep every decision organized in one workspace.</p></div>
         """,
         unsafe_allow_html=True,
     )
@@ -558,6 +568,7 @@ if page == "Overview":
     else:
         st.caption("Your recent reports will appear here after you save your first product research session.")
     st.write("")
+    st.markdown('<div class="pp-section-label">HOW IT WORKS</div>', unsafe_allow_html=True)
     st.subheader("A simple research workflow")
     a, b, c = st.columns(3)
     with a:
