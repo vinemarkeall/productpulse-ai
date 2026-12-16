@@ -75,6 +75,9 @@ def test_auth_email_links_use_token_hash_and_signup_redirect():
     assert 'supabase.auth.verify_otp({' in source
     assert '"token_hash": str(auth_token_hash)' in source
     assert '"email_redirect_to": APP_URL' in source
+    confirmation = (ROOT / "supabase" / "templates" / "confirmation.html").read_text(encoding="utf-8")
+    assert "{{ .RedirectTo }}/?token_hash={{ .TokenHash }}&type=email" in confirmation
+    assert "{{ .SiteURL }}/?token_hash={{ .TokenHash }}&type=email" not in confirmation
     assert 'exchange_code_for_session' not in source
 
 
