@@ -46,8 +46,12 @@ def test_customer_legal_drafts_are_present_and_marked_as_drafts():
     terms = (ROOT / "legal" / "TERMS_OF_SERVICE_DRAFT.md").read_text(encoding="utf-8")
     assert "DRAFT TEMPLATE" in privacy
     assert "DRAFT TEMPLATE" in terms
-    assert "[LEGAL BUSINESS NAME]" in privacy
-    assert "[SUPPORT EMAIL]" in terms
+    assert "ProductPulse AI" in privacy
+    assert "productpulse27483@gmail.com" in privacy
+    assert "productpulse27483@gmail.com" in terms
+    assert "[BUSINESS ADDRESS — REQUIRED BEFORE PUBLIC LAUNCH]" in privacy
+    assert "[MINIMUM USER AGE" in privacy
+    assert "[STATE OR COUNTRY" in terms
 
 
 def test_pdf_report_export_is_available():
