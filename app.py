@@ -460,7 +460,7 @@ with st.sidebar:
     st.markdown("## 📈 ProductPulse")
     st.caption("Your product research workspace")
     st.divider()
-    page = st.radio("Workspace", ["Overview", "Research", "Saved reports", "Plans & billing", "Legal & support", "Account"], key="page", label_visibility="collapsed")
+    page = st.radio("Workspace", ["Overview", "Research", "Product comparison", "Saved reports", "Plans & billing", "Legal & support", "Account"], key="page", label_visibility="collapsed")
     st.divider()
     st.caption("SIGNED IN AS")
     st.caption(user_email or "Account")
@@ -870,6 +870,123 @@ elif page == "Saved reports":
                     key=f"saved_report_download_{index}_{item.get('id', index)}",
                     use_container_width=True,
                 )
+
+
+# ---------- Product comparison ----------
+elif page == "Product comparison":
+    st.title("Compare product ideas")
+    st.write("Compare up to 8 product candidates using your own supplier quotes, cost estimates, competitor observations, and demand research.")
+    st.info("Comparison entries are kept in this browser session for now. They are not saved to your account or shared with other devices.")
+    if "comparison_candidates" not in st.session_state:
+        st.session_state.comparison_candidates = []
+
+    with st.form("comparison_candidate_form", clear_on_submit=True):
+        st.subheader("Add a product candidate")
+        candidate_name = st.text_input("Product name", placeholder="Example: compact walking pad")
+        a1, a2, a3 = st.columns(3)
+        with a1:
+            candidate_price = st.number_input("Expected selling price (USD)", min_value=0.0, value=0.0, step=1.0)
+            candidate_supplier = st.number_input("Supplier / product cost (USD)", min_value=0.0, value=0.0, step=1.0)
+        with a2:
+            candidate_shipping = st.number_input("Shipping / fulfillment (USD)", min_value=0.0, value=0.0, step=1.0)
+            candidate_fees = st.number_input("Marketplace / payment fees (USD)", min_value=0.0, value=0.0, step=1.0)
+        with a3:
+            candidate_ads = st.number_input("Advertising per sale (USD)", min_value=0.0, value=0.0, step=1.0)
+            candidate_comp_price = st.number_input("Average competitor price (optional, USD)", min_value=0.0, value=0.0, step=1.0)
+        b1, b2 = st.columns(2)
+        with b1:
+            candidate_demand = st.slider("Your demand research rating", 0, 100, 50, 5, help="Your own assessment from keyword research, trend direction, reviews, and customer evidence. This is not measured sales.")
+        with b2:
+            candidate_competition = st.slider("How favorable is the competition?", 0, 100, 50, 5, help="Your judgment after reviewing competing listings. Higher means more favorable.")
+        add_candidate = st.form_submit_button("Add to comparison", type="primary", use_container_width=True)
+
+    if add_candidate:
+        if not candidate_name.strip():
+            st.warning("Enter a product name.")
+        elif candidate_price <= 0 or candidate_supplier <= 0:
+            st.warning("Enter a selling price and supplier cost greater than zero.")
+        elif len(st.session_state.comparison_candidates) >= 8:
+            st.warning("You can compare up to 8 products at a time. Remove one to add another.")
+        elif any(x["name"].strip().lower() == candidate_name.strip().lower() for x in st.session_state.comparison_candidates):
+            st.warning("That product is already in this comparison. Remove it first if you want to replace its figures.")
+        else:
+            st.session_state.comparison_candidates.append({
+                "name": candidate_name.strip(),
+                "selling_price": float(candidate_price),
+                "supplier_cost": float(candidate_supplier),
+                "shipping": float(candidate_shipping),
+                "fees": float(candidate_fees),
+                "ads": float(candidate_ads),
+                "competitor_price": float(candidate_comp_price) if candidate_comp_price > 0 else None,
+                "demand_rating": int(candidate_demand),
+                "competition_rating": int(candidate_competition),
+            })
+            st.success(f"Added {candidate_name.strip()} to your comparison.")
+            st.rerun()
+
+    candidates = st.session_state.comparison_candidates
+    if not candidates:
+        st.caption("Your comparison is empty. Add at least two products to see which has the strongest estimated profile.")
+    else:
+        comparison_rows = []
+        for item in candidates:
+            total_cost = item["supplier_cost"] + item["shipping"] + item["fees"] + item["ads"]
+            profit_each = item["selling_price"] - total_cost
+            margin_each = profit_each / item["selling_price"] * 100 if item["selling_price"] else 0
+            if item["competitor_price"] is None:
+                price_position = None
+            else:
+                price_position = max(0, min(100, 50 + ((item["competitor_price"] - item["selling_price"]) / item["competitor_price"]) * 100))
+            signals = [(max(0, min(100, margin_each * 2)), 0.40),
+                       (item["demand_rating"], 0.30),
+                       (item["competition_rating"], 0.20)]
+            if price_position is not None:
+                signals.append((price_position, 0.10))
+            score = round(sum(v * w for v, w in signals) / sum(w for _, w in signals))
+            comparison_rows.append({
+                "Product": item["name"],
+                "Selling price (USD)": item["selling_price"],
+                "Total variable cost (USD)": round(total_cost, 2),
+                "Profit / sale (USD)": round(profit_each, 2),
+                "Margin (%)": round(margin_each, 1),
+                "Competitor avg. (USD)": item["competitor_price"],
+                "Demand rating": item["demand_rating"],
+                "Competition rating": item["competition_rating"],
+                "Planning score (/100)": score,
+            })
+
+        comparison_df = pd.DataFrame(comparison_rows).sort_values(
+            ["Planning score (/100)", "Profit / sale (USD)"], ascending=False
+        ).reset_index(drop=True)
+        st.divider()
+        st.subheader("Side-by-side results")
+        st.dataframe(comparison_df, use_container_width=True, hide_index=True)
+        st.caption("Planning score weights: estimated margin 40%, your demand rating 30%, your competition rating 20%, and competitor price positioning 10% when entered. Missing competitor pricing is excluded and remaining weights are rescaled. This is a prioritization aid, not a forecast.")
+        best = comparison_df.iloc[0]
+        st.metric("Highest current planning score", str(best["Product"]), f'{int(best["Planning score (/100)"])}/100')
+        if len(comparison_df) < 2:
+            st.info("Add another product to make a meaningful side-by-side comparison.")
+        else:
+            st.bar_chart(comparison_df.set_index("Product")[["Planning score (/100)"]])
+        st.download_button(
+            "Download comparison (CSV)",
+            comparison_df.to_csv(index=False),
+            file_name="ProductPulse_Product_Comparison.csv",
+            mime="text/csv",
+            use_container_width=True,
+        )
+        st.subheader("Manage comparison")
+        for candidate_index, item in enumerate(list(candidates)):
+            left, right = st.columns([4, 1])
+            left.write(f'**{item["name"]}**')
+            left.caption(f'Selling price: {item["selling_price"]:,.2f} USD · Supplier: {item["supplier_cost"]:,.2f} USD')
+            if right.button("Remove", key=f"remove_comparison_{candidate_index}"):
+                st.session_state.comparison_candidates.pop(candidate_index)
+                st.rerun()
+        if st.button("Clear all comparison products", type="secondary"):
+            st.session_state.comparison_candidates = []
+            st.rerun()
+
 
 # ---------- Plans and billing ----------
 elif page == "Plans & billing":
