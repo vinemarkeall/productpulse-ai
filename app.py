@@ -208,15 +208,12 @@ def show_auth():
                     st.warning("Enter the email address for your account.")
                 else:
                     try:
-                        reset_page_url = "https://vinemarkeall.github.io/productpulse-ai/reset.html"
-                        reset_redirect = (
-                            reset_page_url
-                            + "?supabase_url=" + quote_plus(st.secrets["SUPABASE_URL"])
-                            + "&anon_key=" + quote_plus(st.secrets["SUPABASE_KEY"])
-                        )
+                        # The recovery email template uses the RedirectTo value and
+                        # sends token_hash back to this Streamlit app, which verifies it
+                        # server-side before allowing a password update.
                         supabase.auth.reset_password_for_email(
                             reset_email.strip(),
-                            options={"redirect_to": reset_redirect},
+                            options={"redirect_to": APP_URL},
                         )
                         st.success("If that account exists, a reset email has been requested. Check your inbox and spam folder. Open the newest link in the same browser.")
                     except Exception as exc:
