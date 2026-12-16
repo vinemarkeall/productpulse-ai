@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Reset password · ProductPulse AI</title>
+<style>
+body{font-family:system-ui,-apple-system,sans-serif;background:#f5f7fb;color:#172033;margin:0;min-height:100vh;display:grid;place-items:center;padding:20px}
+main{background:white;max-width:420px;width:100%;padding:28px;border:1px solid #e3e8f0;border-radius:18px;box-shadow:0 12px 36px #17203312}
+h1{font-size:25px;margin:0 0 8px}p{color:#5b6577;line-height:1.5}
+label{display:block;font-weight:600;margin:18px 0 7px}input{box-sizing:border-box;width:100%;padding:13px;border:1px solid #cbd5e1;border-radius:9px;font-size:16px}
+button{width:100%;margin-top:18px;padding:14px;background:#356df3;color:white;border:0;border-radius:9px;font-weight:700;font-size:16px}
+#status{margin-top:15px;font-size:14px;overflow-wrap:anywhere}.muted{font-size:13px}
+</style>
+</head>
+<body><main>
+<h1>Reset your password</h1>
+<p>Choose a new password for your ProductPulse AI account.</p>
+<div id="form" hidden>
+<label for="password">New password</label><input id="password" type="password" minlength="8" autocomplete="new-password" placeholder="At least 8 characters">
+<label for="confirm">Confirm new password</label><input id="confirm" type="password" minlength="8" autocomplete="new-password" placeholder="Enter it again">
+<button id="save">Update password</button>
+</div>
+<div id="status">Checking your secure reset link…</div>
+<p class="muted"><a href="https://frvq8wzls62ycycdmnwc3t.streamlit.app/">Return to ProductPulse AI</a></p>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+(async()=>{
+ const status=document.getElementById('status'), form=document.getElementById('form');
+ const params=new URLSearchParams(location.search), url=params.get('supabase_url'), key=params.get('anon_key');
+ const hash=new URLSearchParams(location.hash.slice(1));
+ const access_token=hash.get('access_token'), refresh_token=hash.get('refresh_token'), type=hash.get('type');
+ if(!url||!key){status.textContent='This reset page is not configured. Please request a new reset email.';return}
+ if(type!=='recovery'||!access_token||!refresh_token){status.textContent='This reset link is invalid, expired, or already used. Return to the app and request a fresh one.';return}
+ if(!window.supabase?.createClient){status.textContent='Could not load the secure authentication service. Refresh this page and try again.';return}
+ const client=window.supabase.createClient(url,key);
+ const {error}=await client.auth.setSession({access_token,refresh_token});
+ if(error){status.textContent='This reset link could not be verified. Request a fresh password reset email.';return}
+ history.replaceState(null,'',location.pathname+location.search);
+ form.hidden=false;status.textContent='Your link is verified. Enter your new password below.';
+ document.getElementById('save').addEventListener('click',async()=>{
+  const p=document.getElementById('password').value,c=document.getElementById('confirm').value;
+  if(p.length<8){status.textContent='Use at least 8 characters.';return}
+  if(p!==c){status.textContent='The passwords do not match.';return}
+  const button=document.getElementById('save');button.disabled=true;button.textContent='Updating…';
+  const result=await client.auth.updateUser({password:p});
+  if(result.error){status.textContent='Password update failed. '+result.error.message;button.disabled=false;button.textContent='Update password';return}
+  form.hidden=true;status.textContent='Your password has been updated. Return to ProductPulse AI and log in with your new password.';
+  await client.auth.signOut();
+ });
+})();
+</script></body></html>
