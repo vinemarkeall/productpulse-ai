@@ -54,6 +54,7 @@ st.markdown(
 for key, default in {
     "user": None, "auth_error": None, "recovery_mode": False,
     "auth_code_handled": False, "active_product": "", "page": "Overview", "checkout_url": None,
+    "pending_confirmation_email": None,
 }.items():
     if key not in st.session_state:
         st.session_state[key] = default
@@ -239,10 +240,22 @@ def show_auth():
                         st.session_state.user = result.user
                         st.rerun()
                     else:
+                        st.session_state.pending_confirmation_email = new_email.strip()
                         st.success("Your account request was accepted. Check your inbox and spam folder for the confirmation email. Open the newest confirmation link in the same browser, then return here to log in.")
-                        st.info("If no email arrives, the project owner must check Supabase Auth email delivery and configure custom SMTP before inviting customers.")
+                        st.info("If no email arrives, use the resend button below. For customer-facing delivery, the project owner must configure custom SMTP in Supabase.")
                 except Exception as exc:
                     st.error(f"Account creation failed: {exc}")
+        if st.session_state.pending_confirmation_email:
+            if st.button("Resend confirmation email", use_container_width=True, key="resend_confirmation"):
+                try:
+                    supabase.auth.resend({
+                        "type": "signup",
+                        "email": st.session_state.pending_confirmation_email,
+                        "options": {"email_redirect_to": APP_URL},
+                    })
+                    st.success("A new confirmation email was requested. Use the newest message; older links may no longer work.")
+                except Exception:
+                    st.error("We couldn't resend the confirmation email. Check Supabase Auth email delivery and try again later.")
 
 if st.session_state.user is None or st.session_state.recovery_mode:
     show_auth()
@@ -369,6 +382,11 @@ def build_pdf_report(report_data):
         ["Product / supplier cost", "$" + f'{report_data.get("product_cost", 0):,.2f}'],
         ["Shipping / fulfillment", "$" + f'{report_data.get("shipping", 0):,.2f}'],
         ["Marketplace / payment fees", "$" + f'{report_data.get("fees", 0):,.2f}'],
+        ["Advertising per sale", "$" + f'{report_data.get("advertising_per_sale", 0):,.2f}'],
+        ["Returns / damage allowance per sale", "$" + f'{report_data.get("returns_allowance_per_sale", 0):,.2f}'],
+        ["Other variable costs per sale", "$" + f'{report_data.get("other_variable_costs_per_sale", 0):,.2f}'],
+        ["Total variable cost per sale", "$" + f'{report_data.get("total_variable_cost_per_sale", 0):,.2f}'],
+        ["Target selling price", "$" + f'{report_data.get("target_selling_price", 0):,.2f}'],
         ["Estimated profit per sale", "$" + f'{report_data.get("estimated_profit", 0):,.2f}'],
         ["Estimated profit margin", f'{report_data.get("estimated_margin_percent", 0):.1f}%'],
         ["Competitor listings entered", str(report_data.get("competitors_entered", 0))],
