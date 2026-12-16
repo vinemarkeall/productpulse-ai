@@ -50,7 +50,7 @@ for key, default in {
 
 # ---------- Supabase connection ----------
 try:
-    if "supabase_client" not in st.session_state:
+    if st.session_state.get("supabase_client") is None:
         st.session_state.supabase_client = create_client(st.secrets["SUPABASE_URL"], st.secrets["SUPABASE_KEY"])
     supabase = st.session_state.supabase_client
 except Exception:
