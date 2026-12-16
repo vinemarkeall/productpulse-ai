@@ -101,3 +101,10 @@ def test_product_comparison_is_persisted_with_account_scoped_rls():
     assert 'supabase.table("product_comparison_candidates")' in source
     assert 'elif page == "Product comparison"' in source
     assert "load_comparison_candidates()" in source
+
+
+def test_paid_checkout_stays_disabled_during_free_beta():
+    source = (ROOT / "app.py").read_text(encoding="utf-8")
+    assert 'st.secrets.get("PUBLIC_BETA_MODE", "true")' in source
+    assert 'if beta_mode:' in source
+    assert "Premium subscriptions are not open during the beta." in source
