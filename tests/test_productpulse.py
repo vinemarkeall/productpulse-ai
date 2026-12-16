@@ -83,3 +83,5 @@ def test_auth_email_templates_use_one_time_token_hash_links():
 def test_password_reset_returns_to_streamlit_app():
     source = (ROOT / "app.py").read_text(encoding="utf-8")
     assert 'options={"redirect_to": APP_URL}' in source
+    assert "Too many password-reset requests were made recently." in source
+    assert 'st.error(f"We couldn\'t request a reset email: {exc}")' not in source
