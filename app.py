@@ -492,6 +492,29 @@ if page == "Overview":
     c1.metric("Saved reports", len(reports))
     c2.metric("Products researched", len(all_products))
     c3.metric("Account", "Active")
+    if reports:
+        st.write("")
+        st.subheader("Recently researched")
+        for recent_index, recent_item in enumerate(reports[:3]):
+            recent_data = recent_item.get("report", {}) or {}
+            recent_name = str(recent_item.get("product") or recent_data.get("product") or "Untitled product")
+            recent_date = str(recent_item.get("created_at", ""))[:10] or str(recent_data.get("research_date", ""))
+            recent_profit = recent_data.get("estimated_profit")
+            recent_margin = recent_data.get("estimated_margin_percent")
+            recent_cols = st.columns([2.2, 1, 1])
+            recent_cols[0].markdown(f"**{recent_name}**")
+            recent_cols[0].caption(recent_date or "Saved report")
+            recent_cols[1].metric(
+                "Profit / sale",
+                f"${float(recent_profit):,.2f}" if isinstance(recent_profit, (int, float)) else "—",
+            )
+            recent_cols[2].metric(
+                "Margin",
+                f"{float(recent_margin):.1f}%" if isinstance(recent_margin, (int, float)) else "—",
+            )
+        st.button("View all saved reports", on_click=navigate_to, args=("Saved reports",))
+    else:
+        st.caption("Your recent reports will appear here after you save your first product research session.")
     st.write("")
     st.subheader("A simple research workflow")
     a, b, c = st.columns(3)
