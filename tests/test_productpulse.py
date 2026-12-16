@@ -262,7 +262,7 @@ def test_product_comparisons_include_returns_and_other_variable_costs():
     assert "other_costs numeric(12,2)" in sql
     assert '"returns_cost": float(candidate_returns)' in source
     assert '"other_costs": float(candidate_other_costs)' in source
-    assert '"returns_cost, other_costs, competitor_price' in source
+    assert "returns_cost, other_costs, competitor_price" in source
     assert '+ item["returns_cost"] + item["other_costs"]' in source
 
 
