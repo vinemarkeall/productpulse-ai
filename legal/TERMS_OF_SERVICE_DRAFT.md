@@ -17,7 +17,7 @@ ProductPulse AI provides tools to organize product research, manually entered co
 
 ## 3. Estimates and no guarantee
 
-Profit calculations, margins, break-even figures, trend indicators, and opportunity scores are estimates for informational planning only. They are not financial, tax, legal, or business advice and do not guarantee sales, demand, profitability, or a successful business outcome. You are responsible for independently verifying information and decisions.
+Profit calculations, margins, break-even figures, trend indicators, opportunity scores, and AI-generated assessments are estimates or automated outputs for informational planning only. AI output may be incomplete or inaccurate and must be reviewed independently. These features are not financial, tax, legal, or business advice and do not guarantee sales, demand, profitability, or a successful business outcome. You are responsible for independently verifying information and decisions.
 
 ## 4. Accounts and acceptable use
 
@@ -37,7 +37,7 @@ Payments, if enabled, will be processed by Stripe. ProductPulse does not intenti
 
 ## 7. Third-party services
 
-The service may link to or rely on third-party services, including marketplaces, Google Trends, Supabase, Streamlit, and Stripe. Those services are governed by their own terms and privacy notices. ProductPulse is not responsible for third-party sites or services.
+The service may link to or rely on third-party services, including marketplaces, Google Trends, Supabase, Streamlit, Stripe, and OpenAI's API for optional AI assessments. When you request an AI assessment, research information you submit may be sent to OpenAI for processing. Third-party services are governed by their own terms and privacy notices. ProductPulse is not responsible for third-party sites or services.
 
 ## 8. Intellectual property and user content
 
