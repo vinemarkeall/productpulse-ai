@@ -587,10 +587,10 @@ elif page == "Research":
         if str(saved.get("created_at", "")).startswith(current_month)
     )
     if not paid_member:
-        st.caption(f"Free plan: {reports_this_month}/5 reports saved this month.")
+        st.caption(f"Free plan: {reports_this_month}/2 reports saved this month.")
     if st.button("Save this research to my account", type="primary", use_container_width=True):
-        if not paid_member and reports_this_month >= 5:
-            st.warning("You've reached the Free plan's 5 saved reports for this month. Upgrade to Premium for unlimited saved reports.")
+        if not paid_member and reports_this_month >= 2:
+            st.warning("You've reached the Free plan's 2 saved reports for this month. Upgrade to Premium for unlimited saved reports.")
             st.session_state.page = "Plans & billing"
             st.rerun()
         else:
@@ -653,7 +653,7 @@ elif page == "Plans & billing":
         st.markdown("### Choose your plan")
         free_col, premium_col = st.columns(2)
         with free_col:
-            st.markdown('<div class="pp-card"><div class="pp-step">FREE · $0 FOREVER</div><h3>Explore ProductPulse</h3><p>Research workspace, competitor tracker, profit calculator, Google Trends signals, downloads, and 5 saved reports each month.</p></div>', unsafe_allow_html=True)
+            st.markdown('<div class="pp-card"><div class="pp-step">FREE · $0 FOREVER</div><h3>Explore ProductPulse</h3><p>Research workspace, competitor tracker, profit calculator, Google Trends signals, downloads, and 2 saved reports each month.</p></div>', unsafe_allow_html=True)
             st.caption("Best for trying the workflow. No card required.")
         with premium_col:
             st.markdown(f'<div class="pp-card"><div class="pp-step">PREMIUM · LAUNCH PRICING</div><h3>{monthly_display}</h3><p>Everything in Free, plus unlimited saved reports and subscription self-management. Annual option: {annual_display}.</p></div>', unsafe_allow_html=True)
