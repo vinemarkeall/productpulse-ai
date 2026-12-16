@@ -10,7 +10,7 @@ import pandas as pd
 import streamlit as st
 from pytrends.request import TrendReq
 from supabase import create_client
-import stripe
+from stripe import StripeClient
 from openai import OpenAI
 from productpulse_logic import calculate_unit_economics
 from reportlab.lib import colors
@@ -432,24 +432,29 @@ def create_checkout(price_id):
     secret = stripe_secret()
     if not secret or not price_id:
         raise RuntimeError("Stripe billing is not configured yet.")
-    session = stripe.checkout.Session.create(
-        api_key=secret,
-        mode="subscription",
-        line_items=[{"price": price_id, "quantity": 1}],
-        success_url=APP_URL + "?checkout=success&session_id={CHECKOUT_SESSION_ID}",
-        cancel_url=APP_URL + "?checkout=cancelled",
-        client_reference_id=user_id,
-        customer_email=user_email,
-        metadata={"supabase_user_id": user_id},
-        subscription_data={"metadata": {"supabase_user_id": user_id}},
-        allow_promotion_codes=True,
-    )
+    client = StripeClient(secret)
+    session = client.v1.checkout.sessions.create({
+        "mode": "subscription",
+        "line_items": [{"price": price_id, "quantity": 1}],
+        "success_url": APP_URL + "?checkout=success&session_id={CHECKOUT_SESSION_ID}",
+        "cancel_url": APP_URL + "?checkout=cancelled",
+        "client_reference_id": user_id,
+        "customer_email": user_email,
+        "metadata": {"supabase_user_id": user_id},
+        "subscription_data": {"metadata": {"supabase_user_id": user_id}},
+        "allow_promotion_codes": True,
+    })
     return session.url
 
 def create_billing_portal(customer_id):
-    return stripe.billing_portal.Session.create(
-        api_key=stripe_secret(), customer=customer_id, return_url=APP_URL
-    ).url
+    secret = stripe_secret()
+    if not secret:
+        raise RuntimeError("Stripe billing is not configured yet.")
+    client = StripeClient(secret)
+    return client.v1.billing_portal.sessions.create({
+        "customer": customer_id,
+        "return_url": APP_URL,
+    }).url
 
 
 def build_pdf_report(report_data):
