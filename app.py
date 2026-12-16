@@ -217,7 +217,11 @@ def show_auth():
                         )
                         st.success("If that account exists, a reset email has been requested. Check your inbox and spam folder. Open the newest link in the same browser.")
                     except Exception as exc:
-                        st.error(f"We couldn't request a reset email: {exc}")
+                        error_text = str(exc).lower()
+                        if "rate limit" in error_text or "too many requests" in error_text:
+                            st.warning("Too many password-reset requests were made recently. Wait before requesting another email, then use the newest link.")
+                        else:
+                            st.error("We couldn't request a reset email. Check the account email and try again later.")
 
     with signup_tab:
         with st.form("signup_form"):
