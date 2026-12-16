@@ -19,6 +19,7 @@ def test_customer_tables_have_row_level_security():
     assert "alter table public.competitors enable row level security" in sql.lower()
     assert "alter table public.research_reports enable row level security" in sql.lower()
     assert "auth.uid()" in sql
+    assert "alter column user_id set not null" in sql.lower()
     assert "Users can read their own reports" in sql
 
 
