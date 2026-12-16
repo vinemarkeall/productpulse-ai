@@ -895,9 +895,9 @@ elif page == "Research":
     elif not ai_key:
         st.info("AI review is enabled for beta/Premium users once the app owner adds OPENAI_API_KEY to Streamlit secrets. The analysis below still shows the available data and its limitations.")
     else:
-        st.caption("AI synthesis uses only the figures and competitor observations supplied here. It does not verify listings, estimate sales volume, or predict outcomes.")
+        st.caption("The deeper assessment combines research signals, manually entered competitor observations, and calculated estimates. It adds evidence-quality checks, downside scenarios, break-even considerations, and a practical validation plan. It does not verify listings, estimate sales volume, or predict outcomes.")
         ai_state_key = "ai_review_" + quote_plus(product).replace("+", "_")[:70]
-        if st.button("Generate AI product assessment", type="primary", use_container_width=True, key="generate_ai_assessment"):
+        if st.button("Generate deeper AI product assessment", type="primary", use_container_width=True, key="generate_ai_assessment"):
             try:
                 with st.spinner("Combining demand, competition, and profitability signals…"):
                     ai_client = OpenAI(api_key=ai_key)
@@ -922,16 +922,31 @@ elif page == "Research":
                     ai_response = ai_client.chat.completions.create(
                         model=st.secrets.get("OPENAI_MODEL", "gpt-4o-mini"),
                         temperature=0.2,
-                        max_tokens=900,
+                        max_tokens=1500,
                         messages=[
                             {"role": "system", "content": (
-                                "You are ProductPulse AI, a cautious ecommerce research analyst. Analyze demand, competition, "
-                                "and profitability together, not as isolated scores. Use only supplied values. Never invent sales, "
-                                "market size, growth, competitor facts, supplier quality, or fees. Explicitly distinguish manually "
-                                "entered competitor observations from Google Trends data and calculated estimates. Explain: "
-                                "1) Overall read, 2) Demand signal and evidence gaps, 3) Competition strengths/weaknesses, "
-                                "4) Profitability and break-even concerns, 5) Biggest risks, 6) Three next validation steps. "
-                                "Call out negative or incomplete economics. Do not treat review counts as sales. Do not guarantee results."
+                                "You are ProductPulse AI, a cautious ecommerce research analyst. Produce a decision-grade "
+                                "product assessment using only the supplied data. Never invent sales, market size, growth, "
+                                "conversion rates, supplier quality, competitor facts, fees, or customer demand. Explicitly label "
+                                "manually entered competitor observations, Google Trends relative interest, user assumptions, "
+                                "and calculated estimates as different evidence types. Never treat review counts as sales. "
+                                "Structure the response with these sections: "
+                                "1) Executive verdict: promising, mixed, weak, or insufficient evidence, with a short reason; "
+                                "2) Evidence quality: what is known, what is only assumed, sample-size limitations, and missing data; "
+                                "3) Demand review: interpret Trends cautiously and list evidence still needed to establish buyer intent; "
+                                "4) Competition review: compare only supplied observations, identify price positioning and gaps, "
+                                "and avoid claiming a competitor advantage without evidence; "
+                                "5) Unit economics: explain estimated profit and margin, identify the largest cost drivers, "
+                                "and state whether the target margin is met; "
+                                "6) Downside sensitivity: where inputs permit, calculate an illustrative case with selling price "
+                                "10% lower and variable costs 10% higher. Show assumptions and resulting profit/margin; "
+                                "if inputs are incomplete, say this scenario cannot be calculated; "
+                                "7) Break-even and ad-cost headroom: calculate only when supplied values support it; "
+                                "8) Risk register: rank the three most important risks and explain why; "
+                                "9) Validation plan: give three specific, low-cost checks to complete before buying inventory. "
+                                "Separate calculations from qualitative judgment. Show formulas or arithmetic for derived "
+                                "scenario values. If a value is missing, say it is unavailable rather than guessing. "
+                                "Do not guarantee results or present the opportunity heuristic as a forecast."
                             )},
                             {"role": "user", "content": json.dumps(ai_payload, default=str)},
                         ],
