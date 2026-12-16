@@ -6,8 +6,9 @@ import pandas as pd
 import streamlit as st
 from pytrends.request import TrendReq
 from supabase import create_client
+import stripe
 
-APP_URL = "https://frvq8wzls62ycycdmnwc3t.streamlit.app"
+APP_URL = st.secrets.get("APP_URL", "https://frvq8wzls62ycycdmnwc3t.streamlit.app")
 APP_NAME = "ProductPulse AI"
 
 st.set_page_config(page_title=APP_NAME, page_icon="📈", layout="wide", initial_sidebar_state="expanded")
@@ -43,7 +44,7 @@ st.markdown(
 # ---------- Session state ----------
 for key, default in {
     "user": None, "auth_error": None, "recovery_mode": False,
-    "auth_code_handled": False, "active_product": "", "page": "Overview",
+    "auth_code_handled": False, "active_product": "", "page": "Overview", "checkout_url": None,
 }.items():
     if key not in st.session_state:
         st.session_state[key] = default
@@ -222,6 +223,46 @@ def save_report(product_name, report_data):
     supabase.table("research_reports").insert({
         "user_id": user_id, "product": product_name, "report": report_data,
     }).execute()
+
+def get_subscription():
+    try:
+        result = (
+            supabase.table("subscriptions")
+            .select("stripe_customer_id, stripe_subscription_id, stripe_price_id, status, current_period_end, cancel_at_period_end")
+            .eq("user_id", user_id).limit(1).execute()
+        )
+        return result.data[0] if result.data else None
+    except Exception:
+        return None
+
+def premium_active(subscription):
+    return bool(subscription and subscription.get("status") in ("active", "trialing"))
+
+def stripe_secret():
+    return st.secrets.get("STRIPE_SECRET_KEY", "")
+
+def create_checkout(price_id):
+    secret = stripe_secret()
+    if not secret or not price_id:
+        raise RuntimeError("Stripe billing is not configured yet.")
+    session = stripe.checkout.Session.create(
+        api_key=secret,
+        mode="subscription",
+        line_items=[{"price": price_id, "quantity": 1}],
+        success_url=APP_URL + "?checkout=success&session_id={CHECKOUT_SESSION_ID}",
+        cancel_url=APP_URL + "?checkout=cancelled",
+        client_reference_id=user_id,
+        customer_email=user_email,
+        metadata={"supabase_user_id": user_id},
+        subscription_data={"metadata": {"supabase_user_id": user_id}},
+        allow_promotion_codes=True,
+    )
+    return session.url
+
+def create_billing_portal(customer_id):
+    return stripe.billing_portal.Session.create(
+        api_key=stripe_secret(), customer=customer_id, return_url=APP_URL
+    ).url
 
 @st.cache_data(ttl=1800, show_spinner=False)
 def get_trends(keyword):
