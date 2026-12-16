@@ -55,3 +55,18 @@ def test_password_recovery_supports_token_hash_links_without_pkce_session():
     assert '"type": auth_type or "recovery"' in source
     assert 'st.session_state.recovery_mode = recovery_type' in source
     assert 'auth_error_code = st.query_params.get("error_code")' in source
+
+
+def test_auth_email_links_use_token_hash_and_signup_redirect():
+    source = (ROOT / "app.py").read_text(encoding="utf-8")
+    assert 'supabase.auth.verify_otp({' in source
+    assert '"token_hash": str(auth_token_hash)' in source
+    assert '"email_redirect_to": APP_URL' in source
+    assert 'exchange_code_for_session' not in source
+
+
+def test_research_calculator_includes_realistic_variable_costs_and_target_margin():
+    source = (ROOT / "app.py").read_text(encoding="utf-8")
+    for field in ("ad_cost", "returns_cost", "other_costs", "total_unit_cost", "target_price"):
+        assert field in source
+    assert '"target_selling_price": round(target_price, 2)' in source
