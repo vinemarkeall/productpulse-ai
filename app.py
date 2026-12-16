@@ -175,8 +175,8 @@ def show_auth():
         </div>
         <div class="pp-card" style="margin-bottom:1rem">
           <h3>Simple early-access pricing</h3>
-          <p><strong>Free:</strong> $0 — research tools, downloads, and 2 saved reports each month.</p>
-          <p style="margin-top:.35rem"><strong>Premium:</strong> $9.99/month or $99/year — everything in Free plus unlimited saved reports.</p>
+          <p><strong>Free:</strong> $0 — product research, profit calculator, manual competitor tracker, downloads, 2 saved reports/month, and comparisons for up to 2 products.</p>
+          <p style="margin-top:.35rem"><strong>Premium (planned):</strong> $9.99/month or $99/year — AI product assessments, comparisons for up to 8 products, saved-report comparisons, unlimited saved reports, and tagged research notes.</p>
           <p style="margin-top:.45rem;font-size:.82rem">Premium checkout is not available until billing setup and testing are complete. No card is needed to create a Free account.</p>
         </div>
         <p style="font-size:.86rem;color:var(--pp-muted);margin:.5rem 0 1rem"><strong>Clear about the data:</strong> competitor details are entered by you; Google Trends is relative search interest, not sales volume; profit and opportunity scores are estimates. ProductPulse does not promise winning products or guaranteed income.</p>
