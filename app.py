@@ -314,6 +314,33 @@ def save_report(product_name, report_data):
         "user_id": user_id, "product": product_name, "report": report_data,
     }).execute()
 
+def load_comparison_candidates():
+    try:
+        response = (
+            supabase.table("product_comparison_candidates")
+            .select("id, name, selling_price, supplier_cost, shipping, fees, ads, competitor_price, demand_rating, competition_rating, created_at")
+            .eq("user_id", user_id)
+            .order("created_at", desc=True)
+            .limit(8)
+            .execute()
+        )
+        return response.data or []
+    except Exception:
+        st.error("Saved product comparisons could not be loaded. The comparison table migration may still be deploying.")
+        return []
+
+def save_comparison_candidate(candidate):
+    supabase.table("product_comparison_candidates").insert({
+        "user_id": user_id,
+        **candidate,
+    }).execute()
+
+def delete_comparison_candidate(candidate_id):
+    supabase.table("product_comparison_candidates").delete().eq("user_id", user_id).eq("id", candidate_id).execute()
+
+def clear_comparison_candidates():
+    supabase.table("product_comparison_candidates").delete().eq("user_id", user_id).execute()
+
 def get_subscription():
     try:
         result = (
@@ -876,9 +903,8 @@ elif page == "Saved reports":
 elif page == "Product comparison":
     st.title("Compare product ideas")
     st.write("Compare up to 8 product candidates using your own supplier quotes, cost estimates, competitor observations, and demand research.")
-    st.info("Comparison entries are kept in this browser session for now. They are not saved to your account or shared with other devices.")
-    if "comparison_candidates" not in st.session_state:
-        st.session_state.comparison_candidates = []
+    st.caption("Your comparison is saved to your account and will be available when you sign in again.")
+    candidates = load_comparison_candidates()
 
     with st.form("comparison_candidate_form", clear_on_submit=True):
         st.subheader("Add a product candidate")
@@ -905,26 +931,29 @@ elif page == "Product comparison":
             st.warning("Enter a product name.")
         elif candidate_price <= 0 or candidate_supplier <= 0:
             st.warning("Enter a selling price and supplier cost greater than zero.")
-        elif len(st.session_state.comparison_candidates) >= 8:
+        elif len(candidates) >= 8:
             st.warning("You can compare up to 8 products at a time. Remove one to add another.")
-        elif any(x["name"].strip().lower() == candidate_name.strip().lower() for x in st.session_state.comparison_candidates):
+        elif any(x["name"].strip().lower() == candidate_name.strip().lower() for x in candidates):
             st.warning("That product is already in this comparison. Remove it first if you want to replace its figures.")
         else:
-            st.session_state.comparison_candidates.append({
-                "name": candidate_name.strip(),
-                "selling_price": float(candidate_price),
-                "supplier_cost": float(candidate_supplier),
-                "shipping": float(candidate_shipping),
-                "fees": float(candidate_fees),
-                "ads": float(candidate_ads),
-                "competitor_price": float(candidate_comp_price) if candidate_comp_price > 0 else None,
-                "demand_rating": int(candidate_demand),
-                "competition_rating": int(candidate_competition),
-            })
-            st.success(f"Added {candidate_name.strip()} to your comparison.")
-            st.rerun()
+            try:
+                save_comparison_candidate({
+                    "name": candidate_name.strip(),
+                    "selling_price": float(candidate_price),
+                    "supplier_cost": float(candidate_supplier),
+                    "shipping": float(candidate_shipping),
+                    "fees": float(candidate_fees),
+                    "ads": float(candidate_ads),
+                    "competitor_price": float(candidate_comp_price) if candidate_comp_price > 0 else None,
+                    "demand_rating": int(candidate_demand),
+                    "competition_rating": int(candidate_competition),
+                })
+                st.success(f"Saved {candidate_name.strip()} to your account comparison.")
+                st.rerun()
+            except Exception:
+                st.error("Could not save this product. Check that the comparison table is available and your account has permission.")
 
-    candidates = st.session_state.comparison_candidates
+    candidates = load_comparison_candidates()
     if not candidates:
         st.caption("Your comparison is empty. Add at least two products to see which has the strongest estimated profile.")
     else:
@@ -980,12 +1009,18 @@ elif page == "Product comparison":
             left, right = st.columns([4, 1])
             left.write(f'**{item["name"]}**')
             left.caption(f'Selling price: {item["selling_price"]:,.2f} USD · Supplier: {item["supplier_cost"]:,.2f} USD')
-            if right.button("Remove", key=f"remove_comparison_{candidate_index}"):
-                st.session_state.comparison_candidates.pop(candidate_index)
-                st.rerun()
+            if right.button("Remove", key=f"remove_comparison_{item['id']}"):
+                try:
+                    delete_comparison_candidate(item["id"])
+                    st.rerun()
+                except Exception:
+                    st.error("Could not remove that product from your saved comparison.")
         if st.button("Clear all comparison products", type="secondary"):
-            st.session_state.comparison_candidates = []
-            st.rerun()
+            try:
+                clear_comparison_candidates()
+                st.rerun()
+            except Exception:
+                st.error("Could not clear your saved comparison.")
 
 
 # ---------- Plans and billing ----------
