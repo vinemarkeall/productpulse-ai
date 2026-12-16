@@ -77,3 +77,9 @@ def test_auth_email_templates_use_one_time_token_hash_links():
     recovery = (ROOT / "supabase" / "templates" / "recovery.html").read_text(encoding="utf-8")
     assert "token_hash={{ .TokenHash }}&type=email" in confirmation
     assert "token_hash={{ .TokenHash }}&type=recovery" in recovery
+    assert "{{ .RedirectTo }}/?token_hash={{ .TokenHash }}&type=recovery" in recovery
+
+
+def test_password_reset_returns_to_streamlit_app():
+    source = (ROOT / "app.py").read_text(encoding="utf-8")
+    assert 'options={"redirect_to": APP_URL}' in source
