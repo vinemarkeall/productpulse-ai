@@ -1374,7 +1374,7 @@ elif page == "Plans & billing":
         with plan_free:
             st.markdown('<div class="pp-card"><div class="pp-step">FREE · $0</div><h3>Start researching</h3><p>Core product research, cost calculator, manually entered competitor tracker, Google Trends signal when available, downloads, 2 saved reports/month, and comparisons for up to 2 products.</p></div>', unsafe_allow_html=True)
         with plan_premium:
-            st.markdown('<div class="pp-card"><div class="pp-step">PREMIUM · PLANNED</div><h3>$14.99/month or $149.99/year</h3><p>Everything in Free, plus unlimited saved reports, saved product comparisons, a personal product watchlist, full searchable research history, and deeper AI product assessments. Compare up to 8 product ideas at once.</p></div>', unsafe_allow_html=True)
+            st.markdown(f'<div class="pp-card"><div class="pp-step">PREMIUM · PLANNED</div><h3>{monthly_display} or {annual_display}</h3><p>Everything in Free, plus unlimited saved reports, saved product comparisons, a personal product watchlist, full searchable research history, and deeper AI product assessments. Compare up to 8 product ideas at once.</p></div>', unsafe_allow_html=True)
         st.caption("No card required. We're validating the workflow with early users before opening paid subscriptions.")
         beta_mode = str(st.secrets.get("PUBLIC_BETA_MODE", "true")).lower() == "true"
         if beta_mode:
