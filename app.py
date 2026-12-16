@@ -896,13 +896,16 @@ elif page == "Research":
     st.subheader("AI research review")
     active_subscription = get_subscription()
     ai_feature_access = premium_features_available(active_subscription)
-    ai_key = st.secrets.get("OPENAI_API_KEY", "")
+    ai_key = str(st.secrets.get("OPENAI_API_KEY", "")).strip()
+    ai_key_is_placeholder = ai_key.lower() in {
+        "your_openai_api_key", "replace_with_your_openai_api_key", "paste_your_openai_api_key"
+    }
     if not ai_feature_access:
         st.markdown("**Premium feature · AI product assessment**")
         st.write("Get a structured second opinion that weighs demand signals, competition, unit economics, strengths, weaknesses, and next steps together.")
         st.button("Explore Premium", type="primary", use_container_width=True, on_click=navigate_to, args=("Plans & billing",), key="ai_upgrade_prompt")
-    elif not ai_key:
-        st.info("AI review is enabled for beta/Premium users once the app owner adds OPENAI_API_KEY to Streamlit secrets. The analysis below still shows the available data and its limitations.")
+    elif not ai_key or ai_key_is_placeholder:
+        st.info("AI review is not configured yet. The app owner must add a real OpenAI API key to Streamlit secrets; a placeholder value does not activate AI. The rest of the research workspace remains available.")
     else:
         st.caption("The deeper assessment combines research signals, manually entered competitor observations, and calculated estimates. It adds evidence-quality checks, downside scenarios, break-even considerations, and a practical validation plan. It does not verify listings, estimate sales volume, or predict outcomes.")
         ai_state_key = "ai_review_" + quote_plus(product).replace("+", "_")[:70]
@@ -962,8 +965,18 @@ elif page == "Research":
                     )
                     ai_text = ai_response.choices[0].message.content or "The AI assessment returned no text."
                     st.session_state[ai_state_key] = ai_text
-            except Exception:
-                st.error("The AI assessment could not be generated. Check the OpenAI API key, account billing, and model setting in Streamlit secrets.")
+            except Exception as exc:
+                error_text = str(exc).lower()
+                if "invalid_api_key" in error_text or "incorrect api key" in error_text or "401" in error_text:
+                    st.error("OpenAI rejected the API key. Replace OPENAI_API_KEY in Streamlit secrets with a valid API key. Never paste it into chat or GitHub.")
+                elif "insufficient_quota" in error_text or "billing" in error_text or "quota" in error_text:
+                    st.error("The OpenAI API account appears to have no available API credit or billing capacity. Check API billing and usage; ChatGPT subscriptions do not include API credit.")
+                elif "model_not_found" in error_text or "does not exist" in error_text:
+                    st.error("The configured OpenAI model is unavailable to this API project. Check OPENAI_MODEL and the model access on the OpenAI API account.")
+                elif "rate_limit" in error_text or "429" in error_text:
+                    st.error("The OpenAI API rate limit was reached. Wait briefly and try again; check usage limits if it continues.")
+                else:
+                    st.error("The AI assessment could not be generated. Check the OpenAI API key, API billing, model setting, and Streamlit app logs. Sensitive error details are not shown here.")
         if st.session_state.get(ai_state_key):
             st.markdown(st.session_state[ai_state_key])
             report_data["ai_product_assessment"] = st.session_state[ai_state_key]
