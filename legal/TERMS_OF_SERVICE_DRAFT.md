@@ -1,15 +1,15 @@
-# Terms of Service — DRAFT TEMPLATE
+# Terms of Service — PRE-LAUNCH DRAFT
 
 **Important:** This is a working template, not a final contract. Replace every bracketed field, choose the actual subscription/refund terms, and obtain appropriate legal review before accepting customers.
 
-**Effective date:** [MONTH DAY, YEAR]  
-**Operator:** [LEGAL BUSINESS NAME]  
-**Contact:** [SUPPORT EMAIL]  
-**Governing law / venue:** [STATE OR COUNTRY]
+**Effective date:** December 16, 2026  
+**Operator:** ProductPulse AI  
+**Contact:** productpulse27483@gmail.com  
+**Governing law / venue:** [STATE OR COUNTRY — confirm with the business operator and legal counsel]
 
 ## 1. Agreement and eligibility
 
-These terms govern your use of ProductPulse AI. By creating an account or using the service, you agree to these terms. You must be at least [MINIMUM AGE] and legally able to enter into an agreement.
+These terms govern your use of ProductPulse AI. By creating an account or using the service, you agree to these terms. You must be at least [MINIMUM USER AGE — choose and enforce before launch] and legally able to enter into an agreement.
 
 ## 2. The service
 
@@ -27,11 +27,11 @@ You are responsible for maintaining the security of your account and for activit
 
 The Free plan currently includes up to two saved research reports per calendar month. Premium currently includes unlimited saved reports and subscription self-management. Features and limits may change with reasonable notice.
 
-If paid subscriptions are enabled, the price, billing interval, applicable taxes, and renewal terms will be shown at checkout before payment. Subscriptions renew automatically unless cancelled through the Stripe billing portal before the next renewal date. Cancellation takes effect according to the billing period and options shown in the Stripe billing portal. The customer retains Premium access through the paid period unless the checkout or applicable law states otherwise. Publish a clear refund policy here before accepting live payments: [REFUND POLICY].
+If paid subscriptions are enabled, the price, billing interval, applicable taxes, and renewal terms will be shown at checkout before payment. Subscriptions renew automatically unless cancelled through the Stripe billing portal before the next renewal date. Cancellation takes effect according to the billing period and options shown in the Stripe billing portal. The customer retains Premium access through the paid period unless the checkout or applicable law states otherwise. Publish a clear refund policy here before accepting live payments: No refunds are provided after a subscription payment, except where required by applicable law. You may cancel at any time through the Stripe billing portal; cancellation stops the next renewal. Your paid access continues through the current billing period unless applicable law or the billing provider requires otherwise..
 
 ## 6. Payments and refunds
 
-Payments are processed by Stripe. ProductPulse does not store full payment-card numbers. Add the legal seller identity, taxes, accepted payment methods, refund process, chargeback contact, and any mandatory consumer disclosures applicable to your business before enabling live payments.
+Payments are processed by Stripe. ProductPulse does not store full payment-card numbers. The operator's support contact is productpulse27483@gmail.com. No refunds are provided after a subscription payment except where required by applicable law; cancellation stops the next renewal. Any applicable taxes will be presented before payment where required. Tax registrations and collection settings have not yet been confirmed, so this draft does not represent that ProductPulse currently collects sales tax, VAT, or GST. Confirm tax obligations, seller disclosures, accepted payment methods, refund/chargeback handling, and all mandatory consumer disclosures before enabling live payments.
 
 ## 7. Third-party services
 
@@ -39,7 +39,7 @@ The service may link to or rely on third-party services, including marketplaces,
 
 ## 8. Intellectual property and user content
 
-[DESCRIBE OWNERSHIP OF THE PRODUCTPULSE BRAND, SOFTWARE, AND USER-SUBMITTED RESEARCH; INCLUDE ANY LICENSE NEEDED TO HOST AND DISPLAY USER CONTENT.]
+[CONFIRM ownership of the ProductPulse brand and software, and the limited license needed to host and display user-submitted research.]
 
 ## 9. Availability and changes
 
@@ -51,11 +51,11 @@ To the extent permitted by applicable law, the service is provided "as is" and "
 
 ## 11. Termination and data
 
-You may stop using the service at any time. Explain account closure, deletion requests, report export, and retention of billing or legally required records here: [ACCOUNT CLOSURE AND DATA RETENTION TERMS].
+You may stop using the service at any time. Explain account closure, deletion requests, report export, and retention of billing or legally required records here: [CONFIRM account closure, export/deletion process, and data-retention terms].
 
 ## 12. Changes and contact
 
-We may update these terms by [NOTICE METHOD]. Continued use after an effective update constitutes acceptance where permitted by law. Questions: [SUPPORT EMAIL].
+We may update these terms by [NOTICE METHOD — choose before launch]. Continued use after an effective update constitutes acceptance where permitted by law. Questions: productpulse27483@gmail.com.
 
 ---
 
