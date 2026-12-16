@@ -1026,7 +1026,7 @@ elif page == "Product comparison":
 # ---------- Plans and billing ----------
 elif page == "Plans & billing":
     st.title("Plans & billing")
-    st.write("Start with the free workspace. Upgrade when you need more saved research.")
+    st.write("Free early access is open while we validate the product. Paid subscriptions are not currently available.")
     subscription = get_subscription()
     paid = premium_active(subscription)
     monthly_price_id = st.secrets.get("STRIPE_PRICE_ID_MONTHLY", "")
@@ -1087,9 +1087,9 @@ elif page == "Plans & billing":
             st.caption("Checkout was cancelled. You have not been charged.")
 
     st.divider()
-    with st.expander("Why start at this price?"):
-        st.write("ProductPulse is an early-stage research and planning workspace. The launch price is intentionally below established suites that advertise deeper sales estimates, keyword databases, and ad intelligence. ProductPulse currently focuses on organizing your research and estimating unit economics; it does not claim verified sales volume or guaranteed winning products.")
-        st.write("The displayed prices must match the recurring prices attached to STRIPE_PRICE_ID_MONTHLY and STRIPE_PRICE_ID_YEARLY in Stripe. Set PREMIUM_MONTHLY_DISPLAY and PREMIUM_YEARLY_DISPLAY in Streamlit Secrets if you change the offer.")
+    with st.expander("What is included in early access?"):
+        st.write("Early access includes the research workspace, manually entered competitor tracking, estimated unit economics, relative Google Trends signals when available, saved reports, and account-based product comparisons.")
+        st.write("ProductPulse does not verify marketplace sales or supplier claims. Paid plans will be considered after the core workflow, customer support, legal documents, and payment processing have been tested.")
     st.subheader("Billing security")
     st.caption("Payments are processed by Stripe Checkout. ProductPulse does not store card numbers. Subscription access is based on webhook-synchronized subscription status.")
     st.caption("Premium access must not be enabled until the Stripe webhook has been deployed and test events have successfully updated the correct Supabase account.")
