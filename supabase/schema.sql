@@ -132,11 +132,17 @@ create table if not exists public.product_comparison_candidates (
   shipping numeric(12,2) not null default 0 check (shipping >= 0),
   fees numeric(12,2) not null default 0 check (fees >= 0),
   ads numeric(12,2) not null default 0 check (ads >= 0),
+  returns_cost numeric(12,2) not null default 0 check (returns_cost >= 0),
+  other_costs numeric(12,2) not null default 0 check (other_costs >= 0),
   competitor_price numeric(12,2) check (competitor_price > 0),
   demand_rating integer not null default 50 check (demand_rating between 0 and 100),
   competition_rating integer not null default 50 check (competition_rating between 0 and 100),
   created_at timestamptz not null default now()
 );
+-- Safely add the expanded cost fields to existing installations too.
+alter table public.product_comparison_candidates
+  add column if not exists returns_cost numeric(12,2) not null default 0 check (returns_cost >= 0),
+  add column if not exists other_costs numeric(12,2) not null default 0 check (other_costs >= 0);
 create index if not exists product_comparison_user_created_idx
   on public.product_comparison_candidates(user_id, created_at desc);
 alter table public.product_comparison_candidates enable row level security;
