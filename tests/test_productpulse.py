@@ -30,3 +30,12 @@ def test_free_and_paid_billing_paths_exist():
     assert "stripe.checkout.Session.create" in source
     assert "premium_active" in source
     assert "reports_this_month >= 5" in source
+
+
+def test_customer_legal_drafts_are_present_and_marked_as_drafts():
+    privacy = (ROOT / "legal" / "PRIVACY_POLICY_DRAFT.md").read_text(encoding="utf-8")
+    terms = (ROOT / "legal" / "TERMS_OF_SERVICE_DRAFT.md").read_text(encoding="utf-8")
+    assert "DRAFT TEMPLATE" in privacy
+    assert "DRAFT TEMPLATE" in terms
+    assert "[LEGAL BUSINESS NAME]" in privacy
+    assert "[SUPPORT EMAIL]" in terms
