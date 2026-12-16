@@ -103,9 +103,26 @@ if auth_code and not st.session_state.auth_code_handled:
 def show_auth():
     st.markdown(
         """
-        <div class="pp-hero"><div class="pp-eyebrow">Research smarter · Decide confidently</div>
-        <h1>Find the signal behind your next product idea.</h1>
-        <p>ProductPulse brings competitor tracking, demand signals, and profit estimates into one simple workspace. Your saved research stays tied to your account.</p></div>
+        <div class="pp-hero"><div class="pp-eyebrow">PRODUCT RESEARCH · PROFIT PLANNING · EARLY ACCESS</div>
+        <h1>Make your next product decision with more clarity.</h1>
+        <p>Compare the listings you find, pressure-test your costs, review search-interest signals, and keep your research organized — before you commit money to inventory or ads.</p></div>
+        """,
+        unsafe_allow_html=True,
+    )
+    st.markdown(
+        """
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin:0 0 1.2rem">
+          <div class="pp-card"><div class="pp-step">01 · COMPARE</div><h3>Keep competitor research together</h3><p>Record prices, ratings, review counts, and marketplace observations you verify yourself.</p></div>
+          <div class="pp-card"><div class="pp-step">02 · CALCULATE</div><h3>See the cost behind the sale</h3><p>Estimate profit per order after product, fulfillment, and marketplace costs.</p></div>
+          <div class="pp-card"><div class="pp-step">03 · ORGANIZE</div><h3>Save a reusable research report</h3><p>Export your work and return to saved product research from your account.</p></div>
+        </div>
+        <div class="pp-card" style="margin-bottom:1rem">
+          <h3>Simple early-access pricing</h3>
+          <p><strong>Free:</strong> $0 — research tools, downloads, and 2 saved reports each month.</p>
+          <p style="margin-top:.35rem"><strong>Premium:</strong> $9.99/month or $99/year — everything in Free plus unlimited saved reports.</p>
+          <p style="margin-top:.45rem;font-size:.82rem">Premium checkout is not available until billing setup and testing are complete. No card is needed to create a Free account.</p>
+        </div>
+        <p style="font-size:.86rem;color:var(--pp-muted);margin:.5rem 0 1rem"><strong>Clear about the data:</strong> competitor details are entered by you; Google Trends is relative search interest, not sales volume; profit and opportunity scores are estimates. ProductPulse does not promise winning products or guaranteed income.</p>
         """,
         unsafe_allow_html=True,
     )
