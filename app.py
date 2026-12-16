@@ -450,6 +450,11 @@ def get_trends(keyword):
     return int(round(float(series.tail(13).mean()))), series.rename("Search interest").to_frame()
 
 # ---------- Navigation ----------
+def navigate_to(page_name):
+    # Streamlit executes button callbacks before rerunning the script, so the
+    # radio widget state is updated before the widget is instantiated again.
+    st.session_state.page = page_name
+
 with st.sidebar:
     st.markdown("## 📈 ProductPulse")
     st.caption("Your product research workspace")
@@ -496,9 +501,7 @@ if page == "Overview":
     with c:
         st.markdown('<div class="pp-card"><div class="pp-step">STEP 03</div><h3>Save your findings</h3><p>Download a CSV or save a report to your account for later.</p></div>', unsafe_allow_html=True)
     st.write("")
-    if st.button("Start product research", type="primary", use_container_width=True):
-        st.session_state.page = "Research"
-        st.rerun()
+    st.button("Start product research", type="primary", use_container_width=True, on_click=navigate_to, args=("Research",))
     st.caption("ProductPulse provides research tools and planning estimates. It does not guarantee demand, sales, supplier quality, or profitability.")
 
 # ---------- Research ----------
@@ -684,8 +687,7 @@ elif page == "Research":
     if st.button("Save this research to my account", type="primary", use_container_width=True):
         if not paid_member and reports_this_month >= 2:
             st.warning("You've reached the Free plan's 2 saved reports for this month. Upgrade to Premium for unlimited saved reports.")
-            st.session_state.page = "Plans & billing"
-            st.rerun()
+            st.button("View Premium plans", type="primary", on_click=navigate_to, args=("Plans & billing",))
         else:
             try:
                 save_report(product, report_data)
@@ -701,9 +703,7 @@ elif page == "Saved reports":
     reports = load_reports()
     if not reports:
         st.info("You haven't saved any reports yet. Start a product research session and save your first report.")
-        if st.button("Start researching", type="primary"):
-            st.session_state.page = "Research"
-            st.rerun()
+        st.button("Start researching", type="primary", on_click=navigate_to, args=("Research",))
     else:
         st.metric("Saved reports", len(reports))
         for index, item in enumerate(reports):
