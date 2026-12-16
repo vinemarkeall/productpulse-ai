@@ -1,0 +1,32 @@
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def test_streamlit_app_compiles():
+    source = (ROOT / "app.py").read_text(encoding="utf-8")
+    compile(source, "app.py", "exec")
+
+
+def test_customer_tables_have_row_level_security():
+    sql = (ROOT / "supabase" / "schema.sql").read_text(encoding="utf-8")
+    assert "alter table public.competitors enable row level security" in sql.lower()
+    assert "alter table public.research_reports enable row level security" in sql.lower()
+    assert "auth.uid()" in sql
+    assert "Users can read their own reports" in sql
+
+
+def test_subscription_webhook_verifies_stripe_signature():
+    source = (ROOT / "supabase" / "functions" / "stripe-webhook" / "index.ts").read_text(encoding="utf-8")
+    assert "constructEventAsync" in source
+    assert "STRIPE_WEBHOOK_SECRET" in source
+    assert "supabase_user_id" in source
+    assert "customer.subscription.deleted" in source
+
+
+def test_free_and_paid_billing_paths_exist():
+    source = (ROOT / "app.py").read_text(encoding="utf-8")
+    assert 'elif page == "Plans & billing"' in source
+    assert "stripe.checkout.Session.create" in source
+    assert "premium_active" in source
+    assert "reports_this_month >= 5" in source
