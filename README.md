@@ -69,3 +69,7 @@ Marketplace links open public search pages; competitor data is entered by the cu
 ## Automated checks
 
 Run `python -m compileall -q .` and `pytest -q`.
+
+## Pricing display and launch marketing
+
+The recommended early-access offer is $9.99/month or $99/year. Create Stripe recurring prices at those exact amounts before setting STRIPE_PRICE_ID_MONTHLY and STRIPE_PRICE_ID_YEARLY. Optional Streamlit display overrides are PREMIUM_MONTHLY_DISPLAY and PREMIUM_YEARLY_DISPLAY; keep these labels consistent with the actual Stripe prices. The launch marketing plan, 30-day schedule, content strategy, and revenue scenarios are in MARKETING_PLAN.md. These prices should be validated with customer interviews and conversion data before being treated as permanent.
