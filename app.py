@@ -176,7 +176,7 @@ def show_auth():
         <div class="pp-card" style="margin-bottom:1rem">
           <h3>Simple early-access pricing</h3>
           <p><strong>Free:</strong> $0 — product research, profit calculator, manual competitor tracker, downloads, 2 saved reports/month, and comparisons for up to 2 products.</p>
-          <p style="margin-top:.35rem"><strong>Premium (planned):</strong> $9.99/month or $99/year — AI product assessments, comparisons for up to 8 products, saved-report comparisons, unlimited saved reports, and tagged research notes.</p>
+          <p style="margin-top:.35rem"><strong>Premium (planned):</strong> $14.99/month or $149.99/year (about $12.50/month, billed annually) — unlimited saved reports, saved product comparisons, product watchlists, searchable research history, and deeper AI product assessments.</p>
           <p style="margin-top:.45rem;font-size:.82rem">Premium checkout is not available until billing setup and testing are complete. No card is needed to create a Free account.</p>
         </div>
         <p style="font-size:.86rem;color:var(--pp-muted);margin:.5rem 0 1rem"><strong>Clear about the data:</strong> competitor details are entered by you; Google Trends is relative search interest, not sales volume; profit and opportunity scores are estimates. ProductPulse does not promise winning products or guaranteed income.</p>
@@ -328,13 +328,24 @@ def save_competitor(product_name, brand, price, rating, reviews, marketplace):
     }).execute()
 
 def load_reports():
+    """Load the full account-owned research history in bounded pages."""
     try:
-        return (
-            supabase.table("research_reports")
-            .select("id, product, report, created_at")
-            .eq("user_id", user_id).order("created_at", desc=True)
-            .limit(50).execute()
-        ).data or []
+        rows = []
+        page_size = 500
+        offset = 0
+        while True:
+            response = (
+                supabase.table("research_reports")
+                .select("id, product, report, created_at")
+                .eq("user_id", user_id).order("created_at", desc=True)
+                .range(offset, offset + page_size - 1).execute()
+            )
+            batch = response.data or []
+            rows.extend(batch)
+            if len(batch) < page_size:
+                break
+            offset += page_size
+        return rows
     except Exception:
         st.error("Saved reports could not be loaded. Check the research_reports table and its row-level security policies.")
         return []
@@ -370,6 +381,28 @@ def delete_comparison_candidate(candidate_id):
 
 def clear_comparison_candidates():
     supabase.table("product_comparison_candidates").delete().eq("user_id", user_id).execute()
+
+def load_watchlist():
+    try:
+        return (
+            supabase.table("product_watchlist")
+            .select("id, product, target_price, notes, created_at")
+            .eq("user_id", user_id).order("created_at", desc=True).execute()
+        ).data or []
+    except Exception:
+        st.error("Your product watchlist could not be loaded. The watchlist database migration may still need to be applied.")
+        return []
+
+def add_watchlist_item(product_name, target_price, notes):
+    supabase.table("product_watchlist").insert({
+        "user_id": user_id,
+        "product": product_name.strip(),
+        "target_price": float(target_price) if target_price and float(target_price) > 0 else None,
+        "notes": notes.strip()[:1000],
+    }).execute()
+
+def delete_watchlist_item(item_id):
+    supabase.table("product_watchlist").delete().eq("user_id", user_id).eq("id", item_id).execute()
 
 def get_subscription():
     try:
@@ -534,7 +567,7 @@ with st.sidebar:
     st.caption("SMARTER PRODUCT DECISIONS")
     st.markdown('<div class="pp-note">Research before you invest.</div>', unsafe_allow_html=True)
     st.divider()
-    page = st.radio("Workspace", ["Overview", "Research", "Product comparison", "Saved reports", "Plans & billing", "Legal & support", "Account"], key="page", label_visibility="collapsed")
+    page = st.radio("Workspace", ["Overview", "Research", "Product comparison", "Product watchlist", "Saved reports", "Plans & billing", "Legal & support", "Account"], key="page", label_visibility="collapsed")
     st.divider()
     st.caption("SIGNED IN AS")
     st.caption(user_email or "Account")
@@ -938,7 +971,7 @@ elif page == "Research":
     with d3:
         st.download_button("Download JSON report", json.dumps(report_data, indent=2), file_name=f"ProductPulse_{safe_filename}_Report.json", mime="application/json", use_container_width=True)
     active_subscription = get_subscription()
-    paid_member = premium_active(active_subscription)
+    paid_member = premium_features_available(active_subscription)
     current_month = date.today().strftime("%Y-%m")
     reports_this_month = sum(
         1 for saved in load_reports()
@@ -957,6 +990,61 @@ elif page == "Research":
                 st.rerun()
             except Exception:
                 st.error("Could not save the report. Check that the Supabase schema is applied and your account has insert permission.")
+
+# ---------- Product watchlist ----------
+elif page == "Product watchlist":
+    st.markdown(
+        '<div class="pp-hero"><div class="pp-eyebrow">PREMIUM PRODUCT WATCHLIST</div><h1>Keep promising ideas on your radar.</h1><p>Track products you may want to research, with target prices and notes to guide your next review.</p></div>',
+        unsafe_allow_html=True,
+    )
+    watchlist_access = premium_features_available(get_subscription())
+    if not watchlist_access:
+        st.info("Product watchlists are a Premium feature.")
+        st.button("Explore Premium", type="primary", on_click=navigate_to, args=("Plans & billing",), key="watchlist_upgrade")
+    else:
+        st.subheader("Add a product to your watchlist")
+        with st.form("watchlist_add_form", clear_on_submit=True):
+            watch_product = st.text_input("Product or product idea", placeholder="Example: compact walking pad")
+            watch_target = st.number_input("Target price to watch (optional, USD)", min_value=0.0, value=0.0, step=1.0)
+            watch_notes = st.text_area("Notes (optional)", placeholder="Why it interests you, supplier to check, next research step…", max_chars=1000)
+            watch_submit = st.form_submit_button("Add to watchlist", type="primary", use_container_width=True)
+        if watch_submit:
+            if not watch_product.strip():
+                st.warning("Enter a product name.")
+            else:
+                try:
+                    existing_watchlist = load_watchlist()
+                    if any(str(item.get("product", "")).strip().lower() == watch_product.strip().lower() for item in existing_watchlist):
+                        st.warning("That product is already on your watchlist.")
+                    else:
+                        add_watchlist_item(watch_product, watch_target, watch_notes)
+                        st.success("Product added to your watchlist.")
+                        st.rerun()
+                except Exception:
+                    st.error("Could not add this product. Confirm the watchlist database migration has been applied.")
+        st.divider()
+        st.subheader("Your watchlist")
+        watch_items = load_watchlist()
+        if not watch_items:
+            st.caption("Your watchlist is empty. Add a product above to keep it on your radar.")
+        else:
+            st.caption(f"{len(watch_items)} product(s) you're tracking.")
+            for watch_item in watch_items:
+                left, right = st.columns([5, 1])
+                left.markdown(f"**{watch_item.get('product', 'Untitled product')}**")
+                target = watch_item.get("target_price")
+                if target is not None:
+                    left.caption(f"Target price: ${float(target):,.2f}")
+                if watch_item.get("notes"):
+                    left.write(watch_item["notes"])
+                right.caption(str(watch_item.get("created_at", ""))[:10])
+                if right.button("Remove", key=f"remove_watch_{watch_item['id']}"):
+                    try:
+                        delete_watchlist_item(watch_item["id"])
+                        st.rerun()
+                    except Exception:
+                        st.error("Could not remove this watchlist item.")
+                st.divider()
 
 # ---------- Saved reports ----------
 elif page == "Saved reports":
@@ -1238,8 +1326,8 @@ elif page == "Plans & billing":
     paid = premium_active(subscription)
     monthly_price_id = st.secrets.get("STRIPE_PRICE_ID_MONTHLY", "")
     annual_price_id = st.secrets.get("STRIPE_PRICE_ID_YEARLY", "")
-    monthly_display = st.secrets.get("PREMIUM_MONTHLY_DISPLAY", "$9.99/month")
-    annual_display = st.secrets.get("PREMIUM_YEARLY_DISPLAY", "$99/year")
+    monthly_display = st.secrets.get("PREMIUM_MONTHLY_DISPLAY", "$14.99/month")
+    annual_display = st.secrets.get("PREMIUM_YEARLY_DISPLAY", "$149.99/year")
     stripe_ready = bool(
         stripe_secret()
         and (monthly_price_id or annual_price_id)
@@ -1271,7 +1359,7 @@ elif page == "Plans & billing":
         with plan_free:
             st.markdown('<div class="pp-card"><div class="pp-step">FREE · $0</div><h3>Start researching</h3><p>Core product research, cost calculator, manually entered competitor tracker, Google Trends signal when available, downloads, 2 saved reports/month, and comparisons for up to 2 products.</p></div>', unsafe_allow_html=True)
         with plan_premium:
-            st.markdown('<div class="pp-card"><div class="pp-step">PREMIUM · PLANNED</div><h3>$9.99/month or $99/year</h3><p>Everything in Free, plus AI product assessments, up to 8 product comparisons, side-by-side saved-report comparisons, unlimited saved reports, and searchable/tagged research notes.</p></div>', unsafe_allow_html=True)
+            st.markdown('<div class="pp-card"><div class="pp-step">PREMIUM · PLANNED</div><h3>$14.99/month or $149.99/year</h3><p>Everything in Free, plus unlimited saved reports, saved product comparisons, a personal product watchlist, full searchable research history, and deeper AI product assessments. Compare up to 8 product ideas at once.</p></div>', unsafe_allow_html=True)
         st.caption("No card required. We're validating the workflow with early users before opening paid subscriptions.")
         beta_mode = str(st.secrets.get("PUBLIC_BETA_MODE", "true")).lower() == "true"
         if beta_mode:
@@ -1300,7 +1388,7 @@ elif page == "Plans & billing":
     st.divider()
     with st.expander("What is included in early access?"):
         st.write("Free includes the research workspace, manual competitor tracking, estimated unit economics, relative Google Trends signals when available, downloads, 2 saved reports per month, and comparisons for up to 2 candidates.")
-        st.write("Premium is planned to include AI analysis that explains strengths, weaknesses, and risks from the supplied data; up to 8 product comparisons; saved-report comparisons; unlimited saved reports; and tagged research notes.")
+        st.write("Premium is planned to include unlimited saved reports, persistent product comparisons, a personal product watchlist with target prices and notes, full searchable research history, comparisons of saved reports, and deeper AI analysis of strengths, weaknesses, risks, and validation steps. Compare up to 8 product ideas at once.")
         st.write("ProductPulse does not verify marketplace sales or supplier claims. Paid plans will be considered after the core workflow, customer support, legal documents, and payment processing have been tested.")
     st.subheader("Billing security")
     st.caption("Payments are processed by Stripe Checkout. ProductPulse does not store card numbers. Subscription access is based on webhook-synchronized subscription status.")
