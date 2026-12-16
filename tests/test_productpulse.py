@@ -253,3 +253,14 @@ def test_privacy_and_terms_disclose_optional_openai_ai_processing():
     assert "competitor observations" in privacy
     assert "openai" in terms
     assert "ai-generated assessments" in terms
+
+
+def test_product_comparisons_include_returns_and_other_variable_costs():
+    source = (ROOT / "app.py").read_text(encoding="utf-8")
+    sql = (ROOT / "supabase" / "schema.sql").read_text(encoding="utf-8").lower()
+    assert "returns_cost numeric(12,2)" in sql
+    assert "other_costs numeric(12,2)" in sql
+    assert '"returns_cost": float(candidate_returns)' in source
+    assert '"other_costs": float(candidate_other_costs)' in source
+    assert '"returns_cost, other_costs, competitor_price' in source
+    assert '+ item["returns_cost"] + item["other_costs"]' in source
