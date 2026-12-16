@@ -1182,7 +1182,7 @@ elif page == "Legal & support":
     legal_dir = Path(__file__).resolve().parent / "legal"
     privacy_path = legal_dir / "PRIVACY_POLICY_DRAFT.md"
     terms_path = legal_dir / "TERMS_OF_SERVICE_DRAFT.md"
-    st.warning("The privacy and terms documents in this pre-launch build are drafts with required business details still to be completed. They are not final legal policies. Live payments must remain disabled until these are completed and reviewed.")
+    st.warning("These are pre-launch legal drafts, not final legal policies. Business name and support email are filled in; other required details and legal review remain outstanding. Live payments must remain disabled until the documents are completed and reviewed.")
     privacy_text = privacy_path.read_text(encoding="utf-8") if privacy_path.exists() else "Privacy policy draft is not available."
     terms_text = terms_path.read_text(encoding="utf-8") if terms_path.exists() else "Terms of service draft is not available."
     privacy_tab, terms_tab, support_tab = st.tabs(["Privacy policy", "Terms of service", "Support"])
@@ -1193,11 +1193,11 @@ elif page == "Legal & support":
     with support_tab:
         st.subheader("Need help?")
         st.write("For account access, billing, data export, or deletion requests, contact the ProductPulse operator.")
-        support_email = st.secrets.get("SUPPORT_EMAIL", "")
+        support_email = st.secrets.get("SUPPORT_EMAIL", "productpulse27483@gmail.com")
         if support_email:
             st.link_button("Email ProductPulse support", "mailto:" + support_email, use_container_width=True)
         else:
-            st.info("The app owner must add SUPPORT_EMAIL to Streamlit secrets before public launch.")
+            st.info("Support email is not configured. Contact productpulse27483@gmail.com.")
         st.caption("Do not send passwords, card details, or other sensitive information in a support request.")
 
 # ---------- Account ----------
