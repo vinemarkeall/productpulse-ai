@@ -1,98 +1,100 @@
-import streamlit as st
-import pandas as pd
-from supabase import create_client
-from pytrends.request import TrendReq
-from urllib.parse import quote_plus
-from datetime import date, datetime, timezone
 import json
+from datetime import date
+from urllib.parse import quote_plus
+
+import pandas as pd
+import streamlit as st
+from pytrends.request import TrendReq
+from supabase import create_client
 
 APP_URL = "https://frvq8wzls62ycycdmnwc3t.streamlit.app"
+APP_NAME = "ProductPulse AI"
 
-st.set_page_config(
-    page_title="ProductPulse AI",
-    page_icon="📊",
-    layout="wide",
-    initial_sidebar_state="expanded",
-)
+st.set_page_config(page_title=APP_NAME, page_icon="📈", layout="wide", initial_sidebar_state="expanded")
 
-# ---------- Styling ----------
+# ---------- Visual system ----------
 st.markdown(
     """
     <style>
-    .block-container {padding-top: 2rem; padding-bottom: 3rem; max-width: 1200px;}
-    [data-testid="stMetric"] {
-        background: rgba(128,128,128,.08);
-        border: 1px solid rgba(128,128,128,.18);
-        padding: 14px 16px;
-        border-radius: 12px;
-    }
-    .hero {
-        padding: 1.5rem 1.6rem;
-        border: 1px solid rgba(128,128,128,.2);
-        border-radius: 16px;
-        margin-bottom: 1.2rem;
-    }
+    :root { --pp-muted: #64748b; --pp-blue: #356df3; --pp-border: rgba(120,140,170,.22); --pp-surface: rgba(120,140,170,.07); }
+    .stApp { background: linear-gradient(180deg, rgba(53,109,243,.035), transparent 340px); }
+    .block-container { max-width: 1180px; padding-top: 1.8rem; padding-bottom: 3.5rem; }
+    [data-testid="stHeader"] { background: transparent; }
+    [data-testid="stSidebar"] { border-right: 1px solid var(--pp-border); }
+    [data-testid="stMetric"] { background: var(--pp-surface); border: 1px solid var(--pp-border); padding: 16px 18px; border-radius: 15px; }
+    [data-testid="stMetricLabel"] p { color: var(--pp-muted); font-weight: 600; }
+    [data-testid="stMetricValue"] { letter-spacing: -.035em; }
+    .pp-hero { padding: clamp(1.35rem,4vw,2.6rem); border-radius: 24px; border: 1px solid rgba(90,125,190,.25); background: linear-gradient(125deg,rgba(53,109,243,.13),rgba(99,102,241,.055) 55%,rgba(255,255,255,.02)); margin: .4rem 0 1.3rem; }
+    .pp-eyebrow { text-transform: uppercase; letter-spacing: .13em; font-size: .74rem; font-weight: 800; color: var(--pp-blue); margin-bottom: .65rem; }
+    .pp-hero h1 { font-size: clamp(2rem,5vw,3.15rem); line-height: 1.06; letter-spacing: -.055em; margin: 0 0 .8rem; }
+    .pp-hero p { color: var(--pp-muted); font-size: 1.04rem; max-width: 690px; margin-bottom: 0; }
+    .pp-card { border: 1px solid var(--pp-border); border-radius: 17px; padding: 1.05rem 1.15rem; background: var(--pp-surface); height: 100%; }
+    .pp-card h3 { margin: 0 0 .35rem; font-size: 1.02rem; }
+    .pp-card p { color: var(--pp-muted); margin: 0; font-size: .92rem; }
+    .pp-step { color: var(--pp-blue); font-weight: 800; font-size: .78rem; letter-spacing: .08em; }
+    div.stButton > button, div.stDownloadButton > button, div.stLinkButton > a { border-radius: 11px; font-weight: 650; min-height: 2.7rem; }
+    div[data-testid="stForm"] { border: 1px solid var(--pp-border); border-radius: 15px; padding: 1rem; }
+    @media (max-width:700px) { .block-container { padding: 1rem 1rem 2.5rem; } .pp-hero { border-radius: 18px; } [data-testid="stMetric"] { padding: 12px; } }
     </style>
     """,
     unsafe_allow_html=True,
 )
 
-# ---------- Supabase ----------
-# Keep a separate Supabase client in each Streamlit browser session.
-# A globally cached client could accidentally share authentication state between users.
+# ---------- Session state ----------
+for key, default in {
+    "user": None, "auth_error": None, "recovery_mode": False,
+    "auth_code_handled": False, "active_product": "", "page": "Overview",
+}.items():
+    if key not in st.session_state:
+        st.session_state[key] = default
+
+# ---------- Supabase connection ----------
 try:
     if "supabase_client" not in st.session_state:
-        st.session_state.supabase_client = create_client(
-            st.secrets["SUPABASE_URL"], st.secrets["SUPABASE_KEY"]
-        )
+        st.session_state.supabase_client = create_client(st.secrets["SUPABASE_URL"], st.secrets["SUPABASE_KEY"])
     supabase = st.session_state.supabase_client
 except Exception:
-    st.error("ProductPulse could not connect to its database. Check the SUPABASE_URL and SUPABASE_KEY app secrets.")
+    st.markdown(
+        '<div class="pp-hero"><div class="pp-eyebrow">Product research workspace</div><h1>Make your next product decision with more clarity.</h1><p>Compare listings, understand demand signals, and estimate unit economics in one organized workspace.</p></div>',
+        unsafe_allow_html=True,
+    )
+    st.error("ProductPulse could not connect to its database. The app owner needs to check the SUPABASE_URL and SUPABASE_KEY secrets in Streamlit.")
     st.stop()
 
-if "user" not in st.session_state:
-    st.session_state.user = None
-if "auth_error" not in st.session_state:
-    st.session_state.auth_error = None
-if "recovery_mode" not in st.session_state:
-    st.session_state.recovery_mode = False
-
-# ---------- Auth callback handling ----------
-# Supabase email confirmation and password recovery use a PKCE ?code=... callback.
+# ---------- Authentication callbacks ----------
 auth_code = st.query_params.get("code")
-if auth_code and not st.session_state.get("auth_code_handled"):
+if auth_code and not st.session_state.auth_code_handled:
+    recovery_type = st.query_params.get("type") == "recovery"
     try:
-        auth_result = supabase.auth.exchange_code_for_session({"auth_code": auth_code})
+        try:
+            auth_result = supabase.auth.exchange_code_for_session({"auth_code": auth_code})
+        except Exception:
+            auth_result = supabase.auth.exchange_code_for_session(auth_code)
         st.session_state.user = auth_result.user
         st.session_state.auth_code_handled = True
-        st.session_state.recovery_mode = st.query_params.get("type") == "recovery"
+        st.session_state.recovery_mode = recovery_type
         st.query_params.clear()
         st.rerun()
     except Exception:
-        # Some supabase-py versions accept the code as a positional string.
-        try:
-            auth_result = supabase.auth.exchange_code_for_session(auth_code)
-            st.session_state.user = auth_result.user
-            st.session_state.auth_code_handled = True
-            st.session_state.recovery_mode = st.query_params.get("type") == "recovery"
-            st.query_params.clear()
-            st.rerun()
-        except Exception:
-            st.session_state.auth_error = "The email link could not be verified. Request a fresh link and open it in the same browser."
+        st.session_state.auth_error = "That email link could not be verified. Request a fresh link and open it in the same browser."
 
-# ---------- Login / signup / recovery ----------
 def show_auth():
     st.markdown(
         """
-        <div class="hero">
-          <h1>📊 ProductPulse AI</h1>
-          <p>Research products. Understand competition. Make smarter decisions.</p>
-        </div>
+        <div class="pp-hero"><div class="pp-eyebrow">Research smarter · Decide confidently</div>
+        <h1>Find the signal behind your next product idea.</h1>
+        <p>ProductPulse brings competitor tracking, demand signals, and profit estimates into one simple workspace. Your saved research stays tied to your account.</p></div>
         """,
         unsafe_allow_html=True,
     )
-    st.caption("Create an account or sign in to keep your research private.")
-
+    f1, f2, f3 = st.columns(3)
+    with f1:
+        st.markdown('<div class="pp-card"><h3>01 · Research</h3><p>Open marketplace searches and organize the listings you review.</p></div>', unsafe_allow_html=True)
+    with f2:
+        st.markdown('<div class="pp-card"><h3>02 · Evaluate</h3><p>Estimate costs, profit per sale, and margin before committing.</p></div>', unsafe_allow_html=True)
+    with f3:
+        st.markdown('<div class="pp-card"><h3>03 · Save</h3><p>Keep reports and return to your product research later.</p></div>', unsafe_allow_html=True)
+    st.write("")
     if st.session_state.auth_error:
         st.error(st.session_state.auth_error)
 
@@ -101,7 +103,7 @@ def show_auth():
         with st.form("new_password_form"):
             new_password = st.text_input("New password", type="password")
             confirm_password = st.text_input("Confirm new password", type="password")
-            submitted = st.form_submit_button("Update password", type="primary")
+            submitted = st.form_submit_button("Update password", type="primary", use_container_width=True)
         if submitted:
             if len(new_password) < 8:
                 st.warning("Use a password with at least 8 characters.")
@@ -111,53 +113,56 @@ def show_auth():
                 try:
                     supabase.auth.update_user({"password": new_password})
                     st.session_state.recovery_mode = False
-                    st.success("Your password has been updated. You are signed in.")
+                    st.success("Your password has been updated.")
                     st.rerun()
                 except Exception:
                     st.error("Password update failed. Request a new reset email and try again.")
         return
 
-    login_tab, signup_tab = st.tabs(["Log In", "Create Account"])
+    login_tab, signup_tab = st.tabs(["Log in", "Create account"])
     with login_tab:
         with st.form("login_form"):
-            email = st.text_input("Email address", key="login_email")
-            password = st.text_input("Password", type="password", key="login_password")
-            login_clicked = st.form_submit_button("Log In", type="primary")
+            email = st.text_input("Email address", placeholder="you@example.com")
+            password = st.text_input("Password", type="password")
+            login_clicked = st.form_submit_button("Log in", type="primary", use_container_width=True)
         if login_clicked:
-            try:
-                result = supabase.auth.sign_in_with_password({"email": email.strip(), "password": password})
-                st.session_state.user = result.user
-                st.session_state.auth_error = None
-                st.rerun()
-            except Exception:
-                st.error("Login failed. Check your email and password.")
-
-        st.divider()
-        st.subheader("Forgot your password?")
-        with st.form("reset_form"):
-            reset_email = st.text_input("Account email", key="reset_email")
-            reset_clicked = st.form_submit_button("Send password reset email")
-        if reset_clicked:
-            if not reset_email.strip():
-                st.warning("Enter the email address for your account.")
+            if not email.strip() or not password:
+                st.warning("Enter both your email address and password.")
             else:
                 try:
-                    supabase.auth.reset_password_for_email(
-                        reset_email.strip(),
-                        options={"redirect_to": APP_URL},
-                    )
-                    st.success("If that account exists, a password-reset email has been sent. Open the link in this same browser.")
+                    result = supabase.auth.sign_in_with_password({"email": email.strip(), "password": password})
+                    st.session_state.user = result.user
+                    st.session_state.auth_error = None
+                    st.rerun()
                 except Exception:
-                    st.error("Could not send the reset email. Check the address and try again.")
+                    st.error("We couldn't sign you in. Check your details and try again.")
+        with st.expander("Forgot your password?"):
+            with st.form("reset_form"):
+                reset_email = st.text_input("Account email", key="reset_email", placeholder="you@example.com")
+                reset_clicked = st.form_submit_button("Send password reset email", use_container_width=True)
+            if reset_clicked:
+                if not reset_email.strip():
+                    st.warning("Enter the email address for your account.")
+                else:
+                    try:
+                        supabase.auth.reset_password_for_email(reset_email.strip(), options={"redirect_to": APP_URL})
+                        st.success("If that account exists, a reset email has been sent. Open the link in this same browser.")
+                    except Exception:
+                        st.error("We couldn't send the reset email. Check the address and try again.")
 
     with signup_tab:
         with st.form("signup_form"):
-            new_email = st.text_input("Email address", key="signup_email")
+            new_email = st.text_input("Email address", key="signup_email", placeholder="you@example.com")
             new_password = st.text_input("Create password (8+ characters)", type="password", key="signup_password")
-            signup_clicked = st.form_submit_button("Create Account", type="primary")
+            confirm_signup = st.text_input("Confirm password", type="password", key="signup_confirm")
+            signup_clicked = st.form_submit_button("Create account", type="primary", use_container_width=True)
         if signup_clicked:
-            if len(new_password) < 8:
+            if not new_email.strip() or not new_password:
+                st.warning("Enter an email address and password.")
+            elif len(new_password) < 8:
                 st.warning("Use a password with at least 8 characters.")
+            elif new_password != confirm_signup:
+                st.warning("Your passwords do not match.")
             else:
                 try:
                     result = supabase.auth.sign_up({"email": new_email.strip(), "password": new_password})
@@ -167,7 +172,7 @@ def show_auth():
                     else:
                         st.success("Account created. Check your email and confirm your address before logging in.")
                 except Exception:
-                    st.error("Signup failed. Check your email and password requirements.")
+                    st.error("Account creation failed. Check the email address and password requirements.")
 
 if st.session_state.user is None or st.session_state.recovery_mode:
     show_auth()
@@ -186,239 +191,295 @@ def load_competitors(product_name):
         response = (
             supabase.table("competitors")
             .select("id, product, brand, price, rating, reviews, marketplace, created_at")
-            .eq("user_id", user_id)
-            .eq("product", product_name)
-            .order("created_at", desc=True)
-            .execute()
+            .eq("user_id", user_id).eq("product", product_name)
+            .order("created_at", desc=True).execute()
         )
         return response.data or []
     except Exception:
-        st.error("Could not load saved competitors. Confirm that the ProductPulse database migration has been run.")
+        st.error("Saved competitors could not be loaded. Check the database table and its row-level security policies.")
         return []
 
 def save_competitor(product_name, brand, price, rating, reviews, marketplace):
-    row = {
-        "user_id": user_id,
-        "product": product_name,
-        "brand": brand.strip(),
-        "price": float(price),
-        "rating": float(rating),
-        "reviews": int(reviews),
+    supabase.table("competitors").insert({
+        "user_id": user_id, "product": product_name, "brand": brand.strip(),
+        "price": float(price), "rating": float(rating), "reviews": int(reviews),
         "marketplace": marketplace,
-    }
-    supabase.table("competitors").insert(row).execute()
+    }).execute()
 
 def load_reports():
     try:
         return (
             supabase.table("research_reports")
             .select("id, product, report, created_at")
-            .eq("user_id", user_id)
-            .order("created_at", desc=True)
-            .limit(50)
-            .execute()
+            .eq("user_id", user_id).order("created_at", desc=True)
+            .limit(50).execute()
         ).data or []
     except Exception:
+        st.error("Saved reports could not be loaded. Check the research_reports table and its row-level security policies.")
         return []
 
 def save_report(product_name, report_data):
     supabase.table("research_reports").insert({
-        "user_id": user_id,
-        "product": product_name,
-        "report": report_data,
+        "user_id": user_id, "product": product_name, "report": report_data,
     }).execute()
 
-# ---------- Sidebar ----------
+@st.cache_data(ttl=1800, show_spinner=False)
+def get_trends(keyword):
+    trends = TrendReq(hl="en-US", tz=300, timeout=(8, 15), retries=1, backoff_factor=0.2)
+    trends.build_payload([keyword], cat=0, timeframe="today 12-m", geo="US")
+    data = trends.interest_over_time()
+    if data.empty or keyword not in data:
+        return 0, pd.DataFrame()
+    series = data[keyword].dropna()
+    if series.empty:
+        return 0, pd.DataFrame()
+    return int(round(float(series.tail(13).mean()))), series.rename("Search interest").to_frame()
+
+# ---------- Navigation ----------
 with st.sidebar:
-    st.markdown("## 📊 ProductPulse AI")
-    st.caption(f"Signed in as {user_email or 'Account'}")
-    if st.button("Log Out", use_container_width=True):
+    st.markdown("## 📈 ProductPulse")
+    st.caption("Your product research workspace")
+    st.divider()
+    page = st.radio("Workspace", ["Overview", "Research", "Saved reports", "Account"], key="page", label_visibility="collapsed")
+    st.divider()
+    st.caption("SIGNED IN AS")
+    st.caption(user_email or "Account")
+    if st.button("Log out", use_container_width=True):
         try:
             supabase.auth.sign_out()
-        finally:
-            st.session_state.user = None
-            st.session_state.recovery_mode = False
-            st.session_state.auth_code_handled = False
-            st.rerun()
-    st.divider()
-    st.caption("Your saved research is private to your account.")
-
-# ---------- Main page ----------
-st.title("Product Research")
-st.write("Research a product, compare listings you verify yourself, and estimate unit economics.")
-
-product = st.text_input("What product are you researching?", placeholder="Example: Walking pad")
-if not product.strip():
-    st.info("Enter a product above to begin.")
-    st.stop()
-
-product = product.strip()
-encoded = quote_plus(product)
-
-st.subheader("Marketplace research")
-st.caption("These buttons open live marketplace searches. ProductPulse does not automatically verify marketplace prices, sales, or ratings.")
-c1, c2, c3 = st.columns(3)
-with c1:
-    st.link_button("Search Amazon", f"https://www.amazon.com/s?k={encoded}", use_container_width=True)
-with c2:
-    st.link_button("Search Walmart", f"https://www.walmart.com/search?q={encoded}", use_container_width=True)
-with c3:
-    st.link_button("Search Best Buy", f"https://www.bestbuy.com/site/searchpage.jsp?st={encoded}", use_container_width=True)
-
-st.divider()
-st.subheader("Competitor tracker")
-st.caption("Add competitor details after checking the listing yourself. These entries are saved to your account.")
-with st.form("competitor_form", clear_on_submit=True):
-    brand = st.text_input("Competitor brand or seller")
-    cc1, cc2 = st.columns(2)
-    with cc1:
-        competitor_price = st.number_input("Price ($)", min_value=0.0, value=0.0, step=0.01)
-        competitor_rating = st.number_input("Rating (0–5)", min_value=0.0, max_value=5.0, value=0.0, step=0.1)
-    with cc2:
-        competitor_reviews = st.number_input("Number of reviews", min_value=0, value=0, step=1)
-        marketplace = st.selectbox("Marketplace", ["Amazon", "Walmart", "Best Buy", "Other"])
-    add_competitor = st.form_submit_button("Save competitor", type="primary")
-if add_competitor:
-    if not brand.strip() or competitor_price <= 0:
-        st.warning("Enter a competitor name and a price greater than zero.")
-    else:
-        try:
-            save_competitor(product, brand, competitor_price, competitor_rating, competitor_reviews, marketplace)
-            st.success("Competitor saved to your account.")
-            st.rerun()
         except Exception:
-            st.error("Could not save competitor. Check that the database migration has been run.")
+            pass
+        st.session_state.user = None
+        st.session_state.recovery_mode = False
+        st.session_state.auth_code_handled = False
+        st.session_state.supabase_client = None
+        st.rerun()
+    st.caption("Your research is associated with your account. Database access policies must also be enabled by the app owner.")
 
-saved_competitors = load_competitors(product)
-competitors = pd.DataFrame(saved_competitors)
-if not competitors.empty:
-    display_competitors = competitors.rename(columns={
-        "brand": "Brand", "price": "Price ($)", "rating": "Rating",
-        "reviews": "Reviews", "marketplace": "Marketplace"
-    })
-    st.dataframe(display_competitors[["Brand", "Price ($)", "Rating", "Reviews", "Marketplace"]], use_container_width=True, hide_index=True)
-    avg_price = float(competitors["price"].mean())
-    m1, m2, m3 = st.columns(3)
-    m1.metric("Average entered price", f"${avg_price:.2f}")
-    m2.metric("Lowest entered price", f"${float(competitors['price'].min()):.2f}")
-    m3.metric("Highest entered price", f"${float(competitors['price'].max()):.2f}")
-    st.caption("Statistics reflect only the listings you saved; they are not a complete marketplace sample.")
-else:
-    avg_price = None
-    st.info("No saved competitors for this product yet.")
-
-st.divider()
-st.subheader("Profit calculator")
-p1, p2 = st.columns(2)
-with p1:
-    selling_price = st.number_input("Your selling price ($)", min_value=0.0, value=49.99, step=0.01)
-    product_cost = st.number_input("Product cost ($)", min_value=0.0, value=15.0, step=0.01)
-with p2:
-    shipping = st.number_input("Shipping cost ($)", min_value=0.0, value=5.0, step=0.01)
-    fees = st.number_input("Marketplace and payment fees ($)", min_value=0.0, value=5.0, step=0.01)
-
-profit = selling_price - product_cost - shipping - fees
-margin = (profit / selling_price * 100) if selling_price > 0 else 0.0
-q1, q2 = st.columns(2)
-q1.metric("Estimated profit per sale", f"${profit:.2f}")
-q2.metric("Estimated profit margin", f"{margin:.1f}%")
-
-st.divider()
-st.subheader("Demand signal")
-st.caption("Google Trends measures relative search interest, not product sales or purchase intent.")
-trends_score = 0
-try:
-    trends = TrendReq(hl="en-US", tz=300, timeout=(10, 25), retries=1, backoff_factor=0.2)
-    trends.build_payload([product], cat=0, timeframe="today 12-m", geo="US")
-    trend_data = trends.interest_over_time()
-    if not trend_data.empty and product in trend_data:
-        trend_values = trend_data[product].dropna()
-        if not trend_values.empty:
-            trends_score = int(round(float(trend_values.tail(13).mean())))
-            st.metric("Recent Google Trends interest", f"{trends_score}/100")
-            st.line_chart(trend_values)
-        else:
-            st.warning("Google Trends returned no usable values.")
-    else:
-        st.warning("Google Trends returned no data for this search.")
-except Exception:
-    st.warning("Google Trends is temporarily unavailable. Demand is not scored for this report.")
-
-st.divider()
-st.subheader("Opportunity estimate")
-st.warning("This is an experimental planning estimate, not verified market intelligence or a prediction of sales.")
-competition_score = st.slider(
-    "Your competition assessment (higher = more opportunity)",
-    min_value=0, max_value=100, value=50,
-    help="Your own estimate based on the competitors you reviewed."
-)
-price_score = 50
-if avg_price is not None and selling_price > 0:
-    price_score = max(0, min(100, int(50 + ((avg_price - selling_price) / selling_price) * 100)))
-profit_score = max(0, min(100, int(margin * 2)))
-opportunity_score = int(
-    trends_score * 0.30 + profit_score * 0.35 +
-    competition_score * 0.20 + price_score * 0.15
-)
-st.metric("Experimental opportunity estimate", f"{opportunity_score}/100")
-st.caption("Weighted heuristic: Google Trends 30%, estimated margin 35%, your competition assessment 20%, entered competitor pricing 15%. Missing or estimated inputs can materially affect this score.")
-
-# ---------- Save report ----------
-report_data = {
-    "research_date": str(date.today()),
-    "selling_price": round(selling_price, 2),
-    "product_cost": round(product_cost, 2),
-    "shipping": round(shipping, 2),
-    "fees": round(fees, 2),
-    "estimated_profit": round(profit, 2),
-    "estimated_margin_percent": round(margin, 2),
-    "competitors_entered": len(competitors),
-    "average_entered_competitor_price": round(avg_price, 2) if avg_price is not None else None,
-    "google_trends_interest": trends_score,
-    "competition_assessment": competition_score,
-    "experimental_opportunity_estimate": opportunity_score,
-    "data_status": "Marketplace details manually entered by the user; Google Trends is relative search interest; profit and score are estimates.",
-}
-report_frame = pd.DataFrame([{
-    "Product": product,
-    "Research Date": report_data["research_date"],
-    "Selling Price": report_data["selling_price"],
-    "Product Cost": report_data["product_cost"],
-    "Shipping": report_data["shipping"],
-    "Fees": report_data["fees"],
-    "Estimated Profit": report_data["estimated_profit"],
-    "Estimated Margin (%)": report_data["estimated_margin_percent"],
-    "Competitors Entered": report_data["competitors_entered"],
-    "Average Entered Competitor Price": report_data["average_entered_competitor_price"],
-    "Google Trends Interest": trends_score,
-    "Experimental Opportunity Estimate": opportunity_score,
-    "Data Status": report_data["data_status"],
-}])
-st.subheader("Research report")
-st.dataframe(report_frame, use_container_width=True, hide_index=True)
-st.download_button(
-    "Download report (CSV)",
-    report_frame.to_csv(index=False),
-    file_name=f"ProductPulse_{quote_plus(product).replace('+', '_')}_Report.csv",
-    mime="text/csv",
-)
-if st.button("Save this research to my account", type="primary"):
-    try:
-        save_report(product, report_data)
-        st.success("Research report saved to your account.")
-    except Exception:
-        st.error("Could not save the report. Confirm that the database migration has been run.")
-
-with st.expander("My saved research"):
+# ---------- Overview ----------
+if page == "Overview":
+    st.markdown(
+        """
+        <div class="pp-hero"><div class="pp-eyebrow">Your research, organized</div>
+        <h1>Turn product ideas into informed decisions.</h1>
+        <p>Start with a product, review real marketplace listings, estimate your unit economics, and save what you learn.</p></div>
+        """,
+        unsafe_allow_html=True,
+    )
     reports = load_reports()
-    if reports:
-        for item in reports:
-            created = item.get("created_at", "")
-            label = f"{item.get('product', 'Product')} — {created[:10]}"
-            with st.expander(label):
-                st.json(item.get("report", {}))
-    else:
-        st.caption("No saved reports yet.")
+    all_products = sorted({str(r.get("product", "")).strip() for r in reports if r.get("product")})
+    c1, c2, c3 = st.columns(3)
+    c1.metric("Saved reports", len(reports))
+    c2.metric("Products researched", len(all_products))
+    c3.metric("Account", "Active")
+    st.write("")
+    st.subheader("A simple research workflow")
+    a, b, c = st.columns(3)
+    with a:
+        st.markdown('<div class="pp-card"><div class="pp-step">STEP 01</div><h3>Choose a product</h3><p>Enter a product idea and open marketplace searches to review current listings.</p></div>', unsafe_allow_html=True)
+    with b:
+        st.markdown('<div class="pp-card"><div class="pp-step">STEP 02</div><h3>Check the numbers</h3><p>Record competitor prices and calculate estimated profit after costs and fees.</p></div>', unsafe_allow_html=True)
+    with c:
+        st.markdown('<div class="pp-card"><div class="pp-step">STEP 03</div><h3>Save your findings</h3><p>Download a CSV or save a report to your account for later.</p></div>', unsafe_allow_html=True)
+    st.write("")
+    if st.button("Start product research", type="primary", use_container_width=True):
+        st.session_state.page = "Research"
+        st.rerun()
+    st.caption("ProductPulse provides research tools and planning estimates. It does not guarantee demand, sales, supplier quality, or profitability.")
 
+# ---------- Research ----------
+elif page == "Research":
+    st.title("Product research")
+    st.write("Build a practical snapshot of competition, demand signals, and estimated unit economics.")
+    with st.form("product_form"):
+        product_entry = st.text_input("What product are you researching?", value=st.session_state.active_product, placeholder="Example: walking pad")
+        start_research = st.form_submit_button("Open research workspace", type="primary")
+    if start_research:
+        if not product_entry.strip():
+            st.warning("Enter a product name to begin.")
+        else:
+            st.session_state.active_product = product_entry.strip()
+            st.rerun()
+
+    product = st.session_state.active_product.strip()
+    if not product:
+        st.info("Enter a product name above, then select Open research workspace.")
+        st.stop()
+
+    encoded = quote_plus(product)
+    st.markdown(f"### Researching: **{product}**")
+    st.caption("Marketplace links open live search results. Verify listing details yourself before entering them.")
+    c1, c2, c3 = st.columns(3)
+    with c1:
+        st.link_button("Search Amazon ↗", f"https://www.amazon.com/s?k={encoded}", use_container_width=True)
+    with c2:
+        st.link_button("Search Walmart ↗", f"https://www.walmart.com/search?q={encoded}", use_container_width=True)
+    with c3:
+        st.link_button("Search Best Buy ↗", f"https://www.bestbuy.com/site/searchpage.jsp?st={encoded}", use_container_width=True)
+
+    st.divider()
+    st.subheader("Competitor tracker")
+    st.caption("Add details from listings you personally reviewed. ProductPulse does not automatically verify marketplace prices, ratings, or sales.")
+    with st.form("competitor_form", clear_on_submit=True):
+        brand = st.text_input("Competitor brand or seller")
+        cc1, cc2 = st.columns(2)
+        with cc1:
+            competitor_price = st.number_input("Listing price ($)", min_value=0.0, value=0.0, step=0.50)
+            competitor_rating = st.number_input("Rating (0–5)", min_value=0.0, max_value=5.0, value=0.0, step=0.1)
+        with cc2:
+            competitor_reviews = st.number_input("Number of reviews", min_value=0, value=0, step=1)
+            marketplace = st.selectbox("Marketplace", ["Amazon", "Walmart", "Best Buy", "Other"])
+        add_competitor = st.form_submit_button("Save competitor", type="primary", use_container_width=True)
+    if add_competitor:
+        if not brand.strip() or competitor_price <= 0:
+            st.warning("Enter a competitor name and a listing price greater than zero.")
+        else:
+            try:
+                save_competitor(product, brand, competitor_price, competitor_rating, competitor_reviews, marketplace)
+                st.success("Competitor saved.")
+                st.rerun()
+            except Exception:
+                st.error("Could not save this competitor. Check the database table and your account's insert permissions.")
+
+    saved_competitors = load_competitors(product)
+    competitors = pd.DataFrame(saved_competitors)
+    if not competitors.empty:
+        display = competitors.rename(columns={"brand":"Brand","price":"Price ($)","rating":"Rating","reviews":"Reviews","marketplace":"Marketplace"})
+        st.dataframe(display[["Brand","Price ($)","Rating","Reviews","Marketplace"]], use_container_width=True, hide_index=True)
+        avg_price = float(competitors["price"].mean())
+        m1, m2, m3 = st.columns(3)
+        m1.metric("Average entered price", "$" + f"{avg_price:,.2f}")
+        m2.metric("Lowest entered price", "$" + f"{float(competitors['price'].min()):,.2f}")
+        m3.metric("Highest entered price", "$" + f"{float(competitors['price'].max()):,.2f}")
+        st.caption("These statistics describe only the listings you entered, not the entire marketplace.")
+    else:
+        avg_price = None
+        st.info("No competitor listings saved for this product yet.")
+
+    st.divider()
+    st.subheader("Profit calculator")
+    st.caption("Enter your own expected costs. Include fulfillment, advertising, returns, and platform expenses in your estimates.")
+    p1, p2 = st.columns(2)
+    with p1:
+        selling_price = st.number_input("Your selling price ($)", min_value=0.0, value=49.99, step=0.50, key="selling_price")
+        product_cost = st.number_input("Product / supplier cost ($)", min_value=0.0, value=15.00, step=0.50, key="product_cost")
+    with p2:
+        shipping = st.number_input("Shipping / fulfillment ($)", min_value=0.0, value=5.00, step=0.50, key="shipping")
+        fees = st.number_input("Marketplace / payment fees ($)", min_value=0.0, value=5.00, step=0.50, key="fees")
+    profit = selling_price - product_cost - shipping - fees
+    margin = (profit / selling_price * 100) if selling_price > 0 else 0.0
+    q1, q2, q3 = st.columns(3)
+    q1.metric("Estimated profit per sale", "$" + f"{profit:,.2f}")
+    q2.metric("Estimated profit margin", f"{margin:.1f}%")
+    q3.metric("Break-even selling price", "$" + f"{product_cost + shipping + fees:,.2f}")
+    if profit < 0:
+        st.warning("Your current inputs show a loss per sale. Review your price and cost assumptions.")
+    elif selling_price > 0:
+        st.success("Your current inputs show a positive estimated contribution before any costs you have not included.")
+    st.caption("This is a simple estimate, not accounting, tax, or investment advice. Actual results depend on all costs and operating conditions.")
+
+    st.divider()
+    st.subheader("Demand signal")
+    st.caption("Google Trends reports relative search interest, not units sold, buyer intent, or guaranteed demand.")
+    trends_score = 0
+    trend_series = pd.DataFrame()
+    try:
+        with st.spinner("Checking Google Trends…"):
+            trends_score, trend_series = get_trends(product)
+        if not trend_series.empty:
+            st.metric("Recent search interest", f"{trends_score}/100")
+            st.line_chart(trend_series, use_container_width=True)
+        else:
+            st.info("Google Trends returned no usable data for this phrase.")
+    except Exception:
+        st.warning("Google Trends is temporarily unavailable. You can still complete the competitor and profit analysis.")
+
+    st.divider()
+    st.subheader("Opportunity assessment")
+    st.caption("This score is a transparent planning heuristic based partly on your own assessment. It is not a validated market forecast.")
+    competition_score = st.slider("How attractive does the competitive landscape look?", min_value=0, max_value=100, value=50, help="Your judgment after reviewing listings. Higher means you believe the opportunity is more attractive.")
+    price_score = 50
+    if avg_price is not None and selling_price > 0:
+        price_score = max(0, min(100, int(50 + ((avg_price - selling_price) / selling_price) * 100)))
+    profit_score = max(0, min(100, int(margin * 2)))
+    opportunity_score = int(trends_score * 0.30 + profit_score * 0.35 + competition_score * 0.20 + price_score * 0.15)
+    st.metric("Experimental opportunity estimate", f"{opportunity_score}/100")
+    st.caption("Weighting: search interest 30%, estimated margin 35%, your competitive assessment 20%, and entered competitor pricing 15%. Missing or estimated inputs can materially affect the result.")
+
+    # ---------- Export and save ----------
+    report_data = {
+        "research_date": str(date.today()), "product": product,
+        "selling_price": round(selling_price, 2), "product_cost": round(product_cost, 2),
+        "shipping": round(shipping, 2), "fees": round(fees, 2),
+        "estimated_profit": round(profit, 2), "estimated_margin_percent": round(margin, 2),
+        "competitors_entered": len(competitors),
+        "average_entered_competitor_price": round(avg_price, 2) if avg_price is not None else None,
+        "google_trends_interest": trends_score, "competitive_assessment": competition_score,
+        "experimental_opportunity_estimate": opportunity_score,
+        "data_status": "Marketplace information manually entered by the user; Google Trends is relative search interest; profit and score are estimates.",
+    }
+    report_frame = pd.DataFrame([{
+        "Product": product, "Research Date": report_data["research_date"],
+        "Selling Price ($)": report_data["selling_price"], "Product Cost ($)": report_data["product_cost"],
+        "Shipping ($)": report_data["shipping"], "Fees ($)": report_data["fees"],
+        "Estimated Profit ($)": report_data["estimated_profit"], "Estimated Margin (%)": report_data["estimated_margin_percent"],
+        "Competitors Entered": report_data["competitors_entered"],
+        "Average Entered Competitor Price ($)": report_data["average_entered_competitor_price"],
+        "Google Trends Interest": trends_score, "Experimental Opportunity Estimate": opportunity_score,
+        "Data Status": report_data["data_status"],
+    }])
+    st.subheader("Your research report")
+    st.dataframe(report_frame, use_container_width=True, hide_index=True)
+    safe_filename = quote_plus(product).replace("+", "_")[:60] or "product"
+    d1, d2 = st.columns(2)
+    with d1:
+        st.download_button("Download CSV report", report_frame.to_csv(index=False), file_name=f"ProductPulse_{safe_filename}_Report.csv", mime="text/csv", use_container_width=True)
+    with d2:
+        st.download_button("Download JSON report", json.dumps(report_data, indent=2), file_name=f"ProductPulse_{safe_filename}_Report.json", mime="application/json", use_container_width=True)
+    if st.button("Save this research to my account", type="primary", use_container_width=True):
+        try:
+            save_report(product, report_data)
+            st.success("Your research report has been saved to your account.")
+        except Exception:
+            st.error("Could not save the report. Check the research_reports table and your account's insert permissions.")
+
+# ---------- Saved reports ----------
+elif page == "Saved reports":
+    st.title("Saved research")
+    st.write("Review reports you've saved to your account.")
+    reports = load_reports()
+    if not reports:
+        st.info("You haven't saved any reports yet. Start a product research session and save your first report.")
+        if st.button("Start researching", type="primary"):
+            st.session_state.page = "Research"
+            st.rerun()
+    else:
+        st.metric("Saved reports", len(reports))
+        for index, item in enumerate(reports):
+            created = str(item.get("created_at", ""))[:10]
+            label = f"{item.get('product', 'Product')} · {created or 'Saved report'}"
+            with st.expander(label):
+                report = item.get("report", {}) or {}
+                st.json(report)
+                st.download_button("Download this report as JSON", json.dumps(report, indent=2), file_name=f"ProductPulse_saved_report_{index + 1}.json", mime="application/json", key=f"saved_report_{index}")
+
+# ---------- Account ----------
+elif page == "Account":
+    st.title("Account")
+    st.write("Manage your ProductPulse session.")
+    st.text_input("Signed-in email", value=user_email or "", disabled=True)
+    st.info("Your account uses Supabase authentication. To keep customer data private, row-level security must be enabled on both database tables.")
+    if st.button("Log out", type="primary"):
+        try:
+            supabase.auth.sign_out()
+        except Exception:
+            pass
+        st.session_state.user = None
+        st.session_state.recovery_mode = False
+        st.session_state.auth_code_handled = False
+        st.session_state.supabase_client = None
+        st.rerun()
+
+# ---------- Footer ----------
 st.divider()
-st.caption("ProductPulse AI · Early access · Research estimates are not guarantees. Always verify suppliers, costs, marketplace rules, and demand before investing.")
+st.caption("ProductPulse AI · Early access. Research signals and calculations are estimates, not guarantees. Independently verify demand, suppliers, fees, marketplace policies, and all business costs before making a purchase decision.")
