@@ -264,3 +264,18 @@ def test_product_comparisons_include_returns_and_other_variable_costs():
     assert '"other_costs": float(candidate_other_costs)' in source
     assert '"returns_cost, other_costs, competitor_price' in source
     assert '+ item["returns_cost"] + item["other_costs"]' in source
+
+
+def test_placeholder_openai_secret_is_not_treated_as_configured():
+    source = (ROOT / "app.py").read_text(encoding="utf-8")
+    assert '"your_openai_api_key"' in source
+    assert "ai_key_is_placeholder" in source
+    assert "a placeholder value does not activate AI" in source
+
+
+def test_ai_errors_give_safe_actionable_guidance_without_echoing_secrets():
+    source = (ROOT / "app.py").read_text(encoding="utf-8")
+    assert "OpenAI rejected the API key" in source
+    assert "no available API credit or billing capacity" in source
+    assert "configured OpenAI model is unavailable" in source
+    assert "Sensitive error details are not shown here" in source
