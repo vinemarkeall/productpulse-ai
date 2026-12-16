@@ -27,15 +27,15 @@ st.set_page_config(page_title=APP_NAME, page_icon="📈", layout="wide", initial
 st.markdown(
     """
     <style>
-    :root { --pp-muted: #64748b; --pp-blue: #356df3; --pp-border: rgba(120,140,170,.22); --pp-surface: rgba(120,140,170,.07); }
-    .stApp { background: linear-gradient(180deg, rgba(53,109,243,.035), transparent 340px); }
+    :root { --pp-navy: #102544; --pp-navy-deep: #0b1b33; --pp-blue: #2563eb; --pp-blue-hover: #1d4ed8; --pp-muted: #64748b; --pp-border: rgba(16,37,68,.16); --pp-surface: rgba(16,37,68,.045); }
+    .stApp { background: linear-gradient(180deg, rgba(37,99,235,.045), transparent 340px); color: var(--pp-navy); }
     .block-container { max-width: 1180px; padding-top: 1.8rem; padding-bottom: 3.5rem; }
     [data-testid="stHeader"] { background: transparent; }
     [data-testid="stSidebar"] { border-right: 1px solid var(--pp-border); }
     [data-testid="stMetric"] { background: var(--pp-surface); border: 1px solid var(--pp-border); padding: 16px 18px; border-radius: 15px; }
     [data-testid="stMetricLabel"] p { color: var(--pp-muted); font-weight: 600; }
     [data-testid="stMetricValue"] { letter-spacing: -.035em; }
-    .pp-hero { padding: clamp(1.35rem,4vw,2.6rem); border-radius: 24px; border: 1px solid rgba(90,125,190,.25); background: linear-gradient(125deg,rgba(53,109,243,.13),rgba(99,102,241,.055) 55%,rgba(255,255,255,.02)); margin: .4rem 0 1.3rem; }
+    .pp-hero { padding: clamp(1.35rem,4vw,2.6rem); border-radius: 24px; border: 1px solid rgba(16,37,68,.16); background: linear-gradient(125deg,rgba(16,37,68,.10),rgba(37,99,235,.075) 58%,rgba(255,255,255,.02)); margin: .4rem 0 1.3rem; }
     .pp-eyebrow { text-transform: uppercase; letter-spacing: .13em; font-size: .74rem; font-weight: 800; color: var(--pp-blue); margin-bottom: .65rem; }
     .pp-hero h1 { font-size: clamp(2rem,5vw,3.15rem); line-height: 1.06; letter-spacing: -.055em; margin: 0 0 .8rem; }
     .pp-hero p { color: var(--pp-muted); font-size: 1.04rem; max-width: 690px; margin-bottom: 0; }
@@ -43,7 +43,7 @@ st.markdown(
     .pp-card h3 { margin: 0 0 .35rem; font-size: 1.02rem; }
     .pp-card p { color: var(--pp-muted); margin: 0; font-size: .92rem; }
     .pp-step { color: var(--pp-blue); font-weight: 800; font-size: .78rem; letter-spacing: .08em; }
-    div.stButton > button, div.stDownloadButton > button, div.stLinkButton > a { border-radius: 11px; font-weight: 650; min-height: 2.7rem; }
+    div.stButton > button, div.stDownloadButton > button, div.stLinkButton > a { border-radius: 11px; font-weight: 700; min-height: 2.7rem; border-color: var(--pp-blue); }\n    div.stButton > button[kind="primary"], div.stFormSubmitButton > button[kind="primary"] { background: var(--pp-blue) !important; color: #fff !important; border: 1px solid var(--pp-blue) !important; }\n    div.stButton > button[kind="primary"]:hover, div.stFormSubmitButton > button[kind="primary"]:hover { background: var(--pp-blue-hover) !important; border-color: var(--pp-blue-hover) !important; }\n    [data-testid="stSidebar"] { background: linear-gradient(180deg, rgba(16,37,68,.055), transparent 260px); }\n    [data-testid="stSidebar"] h2 { color: var(--pp-navy); }
     div[data-testid="stForm"] { border: 1px solid var(--pp-border); border-radius: 15px; padding: 1rem; }
     /* Clear keyboard focus and consistent form controls. */
     button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible, [role="combobox"]:focus-visible {
@@ -509,8 +509,8 @@ def navigate_to(page_name):
 
 with st.sidebar:
     st.markdown("## 📈 ProductPulse")
-    st.caption("PRODUCT RESEARCH WORKSPACE")
-    st.markdown('<div class="pp-note">Research smarter. Understand the numbers. Make informed decisions.</div>', unsafe_allow_html=True)
+    st.caption("SMARTER PRODUCT DECISIONS")
+    st.markdown('<div class="pp-note">Research before you invest.</div>', unsafe_allow_html=True)
     st.divider()
     page = st.radio("Workspace", ["Overview", "Research", "Product comparison", "Saved reports", "Plans & billing", "Legal & support", "Account"], key="page", label_visibility="collapsed")
     st.divider()
