@@ -12,6 +12,9 @@ A Streamlit product-research workspace for competitor notes, Google Trends signa
    APP_URL = "https://YOUR-APP.streamlit.app"
    SUPPORT_EMAIL = "support@YOUR-DOMAIN.com"
    PUBLIC_BETA_MODE = "true"
+   # Required to generate Premium AI assessments:
+   OPENAI_API_KEY = "YOUR_OPENAI_API_KEY"
+   OPENAI_MODEL = "gpt-4o-mini"
    ```
 3. Use the Supabase anon/publishable key in Streamlit, never the service-role key.
 4. Run `supabase/schema.sql` in Supabase SQL Editor.
@@ -63,9 +66,14 @@ Draft policy templates are included at `legal/PRIVACY_POLICY_DRAFT.md` and `lega
 - Add your business identity, contact details, privacy policy, terms, refund/cancellation policy, and support process. Have terms reviewed for your business and jurisdiction.
 - Never describe marketplace links or Google Trends as verified sales data. Competitor listings are user-entered and Trends is relative search interest.
 
-## Product limitations
+## Product features and data transparency
 
-Marketplace links open public search pages; competitor data is entered by the customer. Google Trends is relative interest, not sales volume. Profit and opportunity values are estimates, not guarantees. Do not advertise automated marketplace scraping or guaranteed winning products.
+- Research reports combine Google Trends relative interest, manually entered competitor observations, and estimated per-sale unit economics.
+- The AI product assessment uses only the report values and competitor notes supplied by the user. It explains strengths, weaknesses, risks, evidence gaps, and next validation steps; it does not independently verify marketplace facts or forecast sales.
+- Product comparisons support up to 2 candidates on Free and up to 8 when Premium features are available. Saved research reports can also be compared side by side.
+- Saved reports support optional research groups/tags and notes.
+
+Marketplace links open public search pages; competitor data is entered by the customer and is not automatically verified. Google Trends is relative interest, not sales volume. Profit and opportunity values are estimates, not guarantees. Do not advertise automated marketplace scraping or guaranteed winning products. If OPENAI_API_KEY is absent, AI assessments are unavailable until the app owner adds it to Streamlit secrets.
 
 ## Automated checks
 
