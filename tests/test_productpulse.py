@@ -175,3 +175,24 @@ def test_reports_mark_unavailable_signals_as_unavailable_not_zero():
     assert "opportunity_score = None" in source
     assert '"total_variable_cost_per_sale": round(total_unit_cost, 2) if calculator_ready else None' in source
     assert '"estimated_profit": round(profit, 2) if calculator_ready else None' in source
+
+
+def test_premium_pricing_and_watchlist_are_configured():
+    source = (ROOT / "app.py").read_text(encoding="utf-8")
+    sql = (ROOT / "supabase" / "schema.sql").read_text(encoding="utf-8").lower()
+    assert "$14.99/month" in source
+    assert "$149.99/year" in source
+    assert "product watchlist" in source.lower()
+    assert 'supabase.table("product_watchlist")' in source
+    assert "create table if not exists public.product_watchlist" in sql
+    assert "alter table public.product_watchlist enable row level security" in sql
+    assert "users can read their own watchlist" in sql
+    assert "users can add their own watchlist items" in sql
+    assert "users can delete their own watchlist items" in sql
+
+
+def test_saved_research_history_is_not_limited_to_first_50_reports():
+    source = (ROOT / "app.py").read_text(encoding="utf-8")
+    assert ".range(offset, offset + page_size - 1).execute()" in source
+    assert ".limit(50).execute()" not in source
+    assert "paid_member = premium_features_available(active_subscription)" in source
