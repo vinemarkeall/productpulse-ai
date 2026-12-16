@@ -39,3 +39,9 @@ def test_customer_legal_drafts_are_present_and_marked_as_drafts():
     assert "DRAFT TEMPLATE" in terms
     assert "[LEGAL BUSINESS NAME]" in privacy
     assert "[SUPPORT EMAIL]" in terms
+
+
+def test_pdf_report_export_is_available():
+    source = (ROOT / "app.py").read_text(encoding="utf-8")
+    assert "def build_pdf_report(report_data):" in source
+    assert "Download PDF report" in source
