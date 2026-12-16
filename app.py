@@ -281,7 +281,7 @@ with st.sidebar:
     st.markdown("## 📈 ProductPulse")
     st.caption("Your product research workspace")
     st.divider()
-    page = st.radio("Workspace", ["Overview", "Research", "Saved reports", "Account"], key="page", label_visibility="collapsed")
+    page = st.radio("Workspace", ["Overview", "Research", "Saved reports", "Plans & billing", "Account"], key="page", label_visibility="collapsed")
     st.divider()
     st.caption("SIGNED IN AS")
     st.caption(user_email or "Account")
@@ -477,12 +477,27 @@ elif page == "Research":
         st.download_button("Download CSV report", report_frame.to_csv(index=False), file_name=f"ProductPulse_{safe_filename}_Report.csv", mime="text/csv", use_container_width=True)
     with d2:
         st.download_button("Download JSON report", json.dumps(report_data, indent=2), file_name=f"ProductPulse_{safe_filename}_Report.json", mime="application/json", use_container_width=True)
+    active_subscription = get_subscription()
+    paid_member = premium_active(active_subscription)
+    current_month = date.today().strftime("%Y-%m")
+    reports_this_month = sum(
+        1 for saved in load_reports()
+        if str(saved.get("created_at", "")).startswith(current_month)
+    )
+    if not paid_member:
+        st.caption(f"Free plan: {reports_this_month}/5 reports saved this month.")
     if st.button("Save this research to my account", type="primary", use_container_width=True):
-        try:
-            save_report(product, report_data)
-            st.success("Your research report has been saved to your account.")
-        except Exception:
-            st.error("Could not save the report. Check the research_reports table and your account's insert permissions.")
+        if not paid_member and reports_this_month >= 5:
+            st.warning("You've reached the Free plan's 5 saved reports for this month. Upgrade to Premium for unlimited saved reports.")
+            st.session_state.page = "Plans & billing"
+            st.rerun()
+        else:
+            try:
+                save_report(product, report_data)
+                st.success("Your research report has been saved to your account.")
+                st.rerun()
+            except Exception:
+                st.error("Could not save the report. Check that the Supabase schema is applied and your account has insert permission.")
 
 # ---------- Saved reports ----------
 elif page == "Saved reports":
@@ -503,6 +518,65 @@ elif page == "Saved reports":
                 report = item.get("report", {}) or {}
                 st.json(report)
                 st.download_button("Download this report as JSON", json.dumps(report, indent=2), file_name=f"ProductPulse_saved_report_{index + 1}.json", mime="application/json", key=f"saved_report_{index}")
+
+# ---------- Plans and billing ----------
+elif page == "Plans & billing":
+    st.title("Plans & billing")
+    st.write("Start with the free workspace. Upgrade when you need more saved research.")
+    subscription = get_subscription()
+    paid = premium_active(subscription)
+    monthly_price_id = st.secrets.get("STRIPE_PRICE_ID_MONTHLY", "")
+    annual_price_id = st.secrets.get("STRIPE_PRICE_ID_YEARLY", "")
+    stripe_ready = bool(stripe_secret() and (monthly_price_id or annual_price_id))
+
+    if paid:
+        st.success("Premium subscription active")
+        st.caption("Your subscription status is synchronized from Stripe. Changes may take a short time to appear after checkout or cancellation.")
+        if subscription.get("current_period_end"):
+            st.write("Current period ends:", str(subscription["current_period_end"])[:10])
+        if subscription.get("cancel_at_period_end"):
+            st.info("Your subscription is set to cancel at the end of the current billing period.")
+        if subscription.get("stripe_customer_id") and stripe_secret():
+            if st.button("Manage subscription", type="primary", use_container_width=True):
+                try:
+                    st.session_state.checkout_url = create_billing_portal(subscription["stripe_customer_id"])
+                except Exception:
+                    st.error("The billing portal could not be opened. Check your Stripe configuration.")
+            if st.session_state.checkout_url:
+                st.link_button("Continue to secure Stripe billing portal", st.session_state.checkout_url, use_container_width=True)
+    else:
+        st.info("You are currently on the Free plan.")
+        st.markdown("### Choose your plan")
+        free_col, premium_col = st.columns(2)
+        with free_col:
+            st.markdown('<div class="pp-card"><div class="pp-step">FREE · STARTER</div><h3>Explore ProductPulse</h3><p>Product research workspace, competitor tracking, profit estimates, Google Trends signals, and up to 5 saved reports per month.</p></div>', unsafe_allow_html=True)
+            st.caption("No payment required.")
+        with premium_col:
+            st.markdown('<div class="pp-card"><div class="pp-step">PREMIUM · SUBSCRIPTION</div><h3>Keep your research organized</h3><p>Everything in Free, plus unlimited saved reports and self-service subscription management.</p></div>', unsafe_allow_html=True)
+            if not stripe_ready:
+                st.warning("Premium checkout is not active yet. The app owner must add Stripe test-mode secrets and configure the Supabase webhook.")
+            else:
+                if monthly_price_id and st.button("Choose monthly Premium", type="primary", use_container_width=True):
+                    try:
+                        st.session_state.checkout_url = create_checkout(monthly_price_id)
+                    except Exception as exc:
+                        st.error(f"Checkout could not be created: {exc}")
+                if annual_price_id and st.button("Choose annual Premium", use_container_width=True):
+                    try:
+                        st.session_state.checkout_url = create_checkout(annual_price_id)
+                    except Exception as exc:
+                        st.error(f"Checkout could not be created: {exc}")
+                if st.session_state.checkout_url:
+                    st.link_button("Continue to secure Stripe checkout", st.session_state.checkout_url, use_container_width=True)
+        if st.query_params.get("checkout") == "success":
+            st.info("Stripe sent you back to ProductPulse. Your Premium status will appear after the signed webhook confirms your subscription. Refresh this page in a moment.")
+        elif st.query_params.get("checkout") == "cancelled":
+            st.caption("Checkout was cancelled. You have not been charged.")
+
+    st.divider()
+    st.subheader("Billing security")
+    st.caption("Payments are processed by Stripe Checkout. ProductPulse does not store card numbers. Subscription access is based on webhook-synchronized subscription status.")
+    st.caption("Premium access must not be enabled until the Stripe webhook has been deployed and test events have successfully updated the correct Supabase account.")
 
 # ---------- Account ----------
 elif page == "Account":
