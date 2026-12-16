@@ -11,6 +11,7 @@ import streamlit as st
 from pytrends.request import TrendReq
 from supabase import create_client
 import stripe
+from openai import OpenAI
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import letter
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
@@ -649,6 +650,53 @@ elif page == "Research":
         "experimental_opportunity_estimate": opportunity_score,
         "data_status": "Marketplace information manually entered by the user; Google Trends is relative search interest; profit and score are estimates.",
     }
+    st.divider()
+    st.subheader("AI research review")
+    ai_key = st.secrets.get("OPENAI_API_KEY", "")
+    if not ai_key:
+        st.info("AI review is ready to enable. Add OPENAI_API_KEY to your Streamlit app secrets; no AI provider is called until you request a review.")
+    else:
+        st.caption("An AI-generated second opinion based only on the figures and competitor notes in this report. It does not verify marketplace data or predict sales.")
+        if st.button("Generate AI research review", type="primary", use_container_width=True):
+            try:
+                with st.spinner("Reviewing your product economics and research notes…"):
+                    ai_client = OpenAI(api_key=ai_key)
+                    ai_payload = {
+                        "report": report_data,
+                        "competitor_notes": [
+                            {
+                                "brand": str(row.get("brand", ""))[:100],
+                                "price": row.get("price"),
+                                "rating": row.get("rating"),
+                                "reviews": row.get("reviews"),
+                                "marketplace": str(row.get("marketplace", ""))[:40],
+                            }
+                            for row in saved_competitors[:12]
+                        ],
+                    }
+                    ai_response = ai_client.chat.completions.create(
+                        model=st.secrets.get("OPENAI_MODEL", "gpt-4o-mini"),
+                        temperature=0.2,
+                        max_tokens=700,
+                        messages=[
+                            {
+                                "role": "system",
+                                "content": (
+                                    "You are ProductPulse AI, a cautious ecommerce product-research analyst. "
+                                    "Use only the supplied user-entered notes and calculated estimates. "
+                                    "Never invent sales, demand, supplier, fee, or competitor facts. "
+                                    "Clearly label uncertainty. Give a concise review with headings: "
+                                    "What looks promising, Main risks, Numbers to double-check, "
+                                    "Next 3 actions. If evidence is missing, say so. Do not guarantee profit."
+                                ),
+                            },
+                            {"role": "user", "content": json.dumps(ai_payload, default=str)},
+                        ],
+                    )
+                    ai_text = ai_response.choices[0].message.content or "The AI review returned no text."
+                st.markdown(ai_text)
+            except Exception:
+                st.error("The AI review could not be generated. Check the OpenAI API key, account billing, and model setting in Streamlit secrets.")
     report_frame = pd.DataFrame([{
         "Product": product, "Research Date": report_data["research_date"],
         "Selling Price ($)": report_data["selling_price"], "Product Cost ($)": report_data["product_cost"],
