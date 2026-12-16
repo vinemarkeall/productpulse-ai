@@ -29,7 +29,7 @@ def test_free_and_paid_billing_paths_exist():
     assert 'elif page == "Plans & billing"' in source
     assert "stripe.checkout.Session.create" in source
     assert "premium_active" in source
-    assert "reports_this_month >= 5" in source
+    assert "reports_this_month >= 2" in source
 
 
 def test_customer_legal_drafts_are_present_and_marked_as_drafts():
