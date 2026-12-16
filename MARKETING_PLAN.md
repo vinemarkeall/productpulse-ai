@@ -12,8 +12,8 @@ Do not position ProductPulse as a proven winning-product detector, automated Ama
 | Tier | Price | Includes |
 |---|---:|---|
 | Free | $0 | Research workspace, cost calculator, manual competitor tracker, relative Google Trends signal when available, downloads, 2 saved reports/month, and comparisons for up to 2 candidates |
-| Premium monthly | $9.99/month | Everything in Free, plus AI product assessments, up to 8 product comparisons, saved-report comparisons, unlimited saved reports, and tagged research notes |
-| Premium annual | $99/year | Same Premium access; equivalent to $8.25/month, about 17% below 12 monthly payments |
+| Premium monthly | $14.99/month | Everything in Free, plus unlimited saved reports, saved product comparisons, a personal product watchlist, full research history, saved-report comparisons, and deeper AI product assessments; compare up to 8 ideas at once |
+| Premium annual | $149.99/year | Same Premium access; equivalent to about $12.50/month, saving about 17% versus 12 monthly payments |
 
 These are test prices, not proven optimal prices. Validate the value with active users before opening paid checkout. Premium's core promise is a more complete decision workflow: synthesize demand, competition, and unit economics; compare more ideas; and keep reusable research organized. AI recommendations must use only supplied data and state when evidence is missing.
 
@@ -51,13 +51,13 @@ After a user saves their first report, invite them to share the free tool with o
 ## 30-day launch schedule
 - Days 1–7 — validate: interview 10 beginner sellers about their current tools, frustrations, and willingness to pay $9.99 for the current workflow. Fix onboarding friction.
 - Days 8–14 — publish: release 4 short videos and 1 search article; invite 20–30 qualified beta users; watch signup and research drop-off.
-- Days 15–21 — convert: ask active free users what would make Premium worth paying for. Test the $9.99 monthly / $99 annual offer; learn objections before discounting.
+- Days 15–21 — convert: ask active free users what would make Premium worth paying for. Test the $14.99 monthly / $149.99 annual offer; learn objections before discounting.
 - Days 22–30 — retain: follow up with users who saved reports, ask what decision the report helped them make, improve the most-used workflow, and request permission before using testimonials.
 
 ## Weekly metrics
 Track visitor-to-signup conversion, signup-to-first-research completion, first-report saves, free-to-paid conversion, monthly churn, support requests, failed checkouts, and acquisition cost per paying customer.
 
-Do not scale paid ads until organic acquisition shows that people complete research, return, and pay. At $9.99/month, ad acquisition can quickly consume the gross margin.
+Do not scale paid ads until organic acquisition shows that people complete research, return, and pay. At $14.99/month, ad acquisition can quickly consume the gross margin.
 
 ## Revenue scenarios
 Gross recurring revenue before payment fees, refunds, taxes, and operating costs:
@@ -114,9 +114,9 @@ For each beta user, record whether they:
 - Can explain what they would pay for and why.
 
 ### Pricing decision rules
-Keep $9.99/month and $99/year as hypotheses until tested. Interview at least 10 target users and observe actual usage from 20–30 beta users. Ask what job the tool helped them complete, what they currently use, and what would make them pay. Do not infer willingness to pay from compliments or survey answers alone. If users do not repeatedly save reports, improve the product's recurring value before discounting or buying ads.
+Keep $14.99/month and $149.99/year as hypotheses until tested. Interview at least 10 target users and observe actual usage from 20–30 beta users. Ask what job the tool helped them complete, what they currently use, and what would make them pay. Do not infer willingness to pay from compliments or survey answers alone. If users do not repeatedly save reports, improve the product's recurring value before discounting or buying ads.
 
-Premium is designed around repeat decision-making: AI assessments that explain strengths, weaknesses, and risks; comparisons for up to 8 product candidates; comparisons of saved reports; unlimited saved reports; and tagged research notes. Do not market it as automated marketplace intelligence. AI must clearly label manual competitor observations, relative Trends data, and calculated estimates. Before scaling paid acquisition, validate that customers use these features repeatedly and consider adding watchlists, change history, and reliable permitted data integrations.
+Premium is designed around repeat decision-making: unlimited saved reports, persistent product comparisons, product watchlists with target prices and notes, searchable research history, saved-report comparisons, and AI assessments that explain strengths, weaknesses, risks, and validation steps. Compare up to 8 product candidates at once. Do not market it as automated marketplace intelligence. AI must clearly label manual competitor observations, relative Trends data, and calculated estimates. Before scaling paid acquisition, validate that customers use these features repeatedly and consider adding change history and reliable permitted data integrations.
 
 ### Weekly founder dashboard
 Track counts and rates separately:
@@ -133,7 +133,7 @@ A useful early signal is not raw traffic; it is whether new users complete a rep
 
 ## First $1,000/month acquisition system
 
-At $9.99/month, 100 active monthly subscribers represent $999 in gross monthly recurring revenue before Stripe fees, refunds, taxes, and operating costs. This is a target, not a forecast. The first milestone is 10 paying users; then 25, 50, and 100.
+At $14.99/month, 100 active monthly subscribers represent $1,499 in gross monthly recurring revenue before Stripe fees, refunds, taxes, and operating costs. This is a target, not a forecast. The first milestone is 10 paying users; then 25, 50, and 100.
 
 ### Weekly operating rhythm (5–10 hours)
 
