@@ -10,6 +10,7 @@ A Streamlit product-research workspace for competitor notes, Google Trends signa
    SUPABASE_URL = "https://YOUR_PROJECT.supabase.co"
    SUPABASE_KEY = "YOUR_SUPABASE_ANON_OR_PUBLISHABLE_KEY"
    APP_URL = "https://YOUR-APP.streamlit.app"
+SUPPORT_EMAIL = "support@YOUR-DOMAIN.com"
    ```
 3. Use the Supabase anon/publishable key in Streamlit, never the service-role key.
 4. Run `supabase/schema.sql` in Supabase SQL Editor.
@@ -47,6 +48,10 @@ Subscribe to:
 - `customer.subscription.deleted`
 
 The webhook verifies Stripe signatures and syncs subscription status. Test successful checkout, renewal/update, and cancellation before enabling paid entitlements or using live keys.
+
+## Legal and customer support
+
+Draft policy templates are included at `legal/PRIVACY_POLICY_DRAFT.md` and `legal/TERMS_OF_SERVICE_DRAFT.md`, and are shown in the in-app Legal & support page. They contain placeholders and are not final legal documents. Replace every placeholder, verify all data practices and commercial terms, add `SUPPORT_EMAIL` to Streamlit secrets, and obtain appropriate legal review before launch.
 
 ## Before charging customers
 
