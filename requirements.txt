@@ -3,4 +3,3 @@ pandas>=2.0,<4
 pytrends>=4.9,<5
 supabase>=2.6,<3
 stripe>=11,<15
-pytest>=8,<9
