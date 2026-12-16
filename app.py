@@ -32,6 +32,10 @@ st.markdown(
     .stApp { background: linear-gradient(180deg, rgba(37,99,235,.045), transparent 340px); color: var(--pp-navy); }
     .block-container { max-width: 1180px; padding-top: 1.8rem; padding-bottom: 3.5rem; }
     [data-testid="stHeader"] { background: transparent; }
+    /* Hide Streamlit's developer toolbar so visitors only see ProductPulse. */
+    [data-testid="stToolbar"] { display: none !important; }
+    #MainMenu { visibility: hidden !important; }
+    footer { visibility: hidden !important; }
     [data-testid="stSidebar"] { border-right: 1px solid var(--pp-border); }
     [data-testid="stMetric"] { background: var(--pp-surface); border: 1px solid var(--pp-border); padding: 16px 18px; border-radius: 15px; }
     [data-testid="stMetricLabel"] p { color: var(--pp-muted); font-weight: 600; }
