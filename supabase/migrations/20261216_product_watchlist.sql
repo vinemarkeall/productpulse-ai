@@ -22,4 +22,5 @@ drop policy if exists "Users can delete their own watchlist items" on public.pro
 create policy "Users can delete their own watchlist items"
   on public.product_watchlist for delete to authenticated
   using ((select auth.uid()) = user_id);
-grant select, insert, delete on public.product_watchlist to authenticated;
+revoke all on table public.product_watchlist from anon, authenticated;
+grant select, insert, delete on table public.product_watchlist to authenticated;
