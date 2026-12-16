@@ -45,7 +45,29 @@ st.markdown(
     .pp-step { color: var(--pp-blue); font-weight: 800; font-size: .78rem; letter-spacing: .08em; }
     div.stButton > button, div.stDownloadButton > button, div.stLinkButton > a { border-radius: 11px; font-weight: 650; min-height: 2.7rem; }
     div[data-testid="stForm"] { border: 1px solid var(--pp-border); border-radius: 15px; padding: 1rem; }
-    @media (max-width:700px) { .block-container { padding: 1rem 1rem 2.5rem; } .pp-hero { border-radius: 18px; } [data-testid="stMetric"] { padding: 12px; } }
+    /* Clear keyboard focus and consistent form controls. */
+    button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible, [role="combobox"]:focus-visible {
+        outline: 3px solid var(--pp-blue) !important;
+        outline-offset: 2px !important;
+    }
+    [data-testid="stTextInput"] input, [data-testid="stNumberInput"] input, [data-testid="stTextArea"] textarea {
+        border-radius: 10px;
+    }
+    div.stButton > button:hover, div.stDownloadButton > button:hover, div.stLinkButton > a:hover {
+        filter: brightness(.97);
+        transform: translateY(-1px);
+        transition: transform .15s ease, filter .15s ease;
+    }
+    @media (max-width:700px) {
+        .block-container { padding: 1rem .85rem 2.5rem; }
+        .pp-hero { border-radius: 18px; }
+        .pp-hero h1 { font-size: clamp(1.85rem, 8vw, 2.5rem); }
+        [data-testid="stMetric"] { padding: 12px; }
+        div[data-testid="stForm"] { padding: .8rem; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
+    }
     </style>
     """,
     unsafe_allow_html=True,
@@ -151,13 +173,6 @@ def show_auth():
         """,
         unsafe_allow_html=True,
     )
-    f1, f2, f3 = st.columns(3)
-    with f1:
-        st.markdown('<div class="pp-card"><h3>01 · Research</h3><p>Open marketplace searches and organize the listings you review.</p></div>', unsafe_allow_html=True)
-    with f2:
-        st.markdown('<div class="pp-card"><h3>02 · Evaluate</h3><p>Estimate costs, profit per sale, and margin before committing.</p></div>', unsafe_allow_html=True)
-    with f3:
-        st.markdown('<div class="pp-card"><h3>03 · Save</h3><p>Keep reports and return to your product research later.</p></div>', unsafe_allow_html=True)
     st.write("")
     if st.session_state.auth_error:
         st.error(st.session_state.auth_error)
