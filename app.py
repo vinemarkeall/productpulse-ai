@@ -600,18 +600,18 @@ elif page == "Research":
     st.divider()
     st.subheader("Profit calculator")
     st.caption("Model the costs that reduce what you keep from each sale. Use a per-unit estimate for advertising, returns, and other variable expenses.")
-    p1, p2, p3 = st.columns(3)
     st.caption("Start with your own expected selling price and supplier quote. All fields begin at $0 so sample assumptions are not mistaken for your actual economics.")
+    p1, p2, p3 = st.columns(3)
     with p1:
-        selling_price = st.number_input("Your selling price ($)", min_value=0.0, value=0.0, step=0.50, key="selling_price")
-        product_cost = st.number_input("Product / supplier cost ($)", min_value=0.0, value=0.0, step=0.50, key="product_cost")
+        selling_price = st.number_input("Your selling price ($)", min_value=0.0, value=0.0, step=0.50, key="selling_price_v2")
+        product_cost = st.number_input("Product / supplier cost ($)", min_value=0.0, value=0.0, step=0.50, key="product_cost_v2")
     with p2:
-        shipping = st.number_input("Shipping / fulfillment ($)", min_value=0.0, value=0.0, step=0.50, key="shipping")
-        fees = st.number_input("Marketplace / payment fees ($)", min_value=0.0, value=0.0, step=0.50, key="fees")
+        shipping = st.number_input("Shipping / fulfillment ($)", min_value=0.0, value=0.0, step=0.50, key="shipping_v2")
+        fees = st.number_input("Marketplace / payment fees ($)", min_value=0.0, value=0.0, step=0.50, key="fees_v2")
     with p3:
-        ad_cost = st.number_input("Advertising per sale ($)", min_value=0.0, value=0.0, step=0.50, key="ad_cost")
-        returns_cost = st.number_input("Returns / damage allowance ($)", min_value=0.0, value=0.0, step=0.50, key="returns_cost")
-    other_costs = st.number_input("Other variable costs per sale ($)", min_value=0.0, value=0.0, step=0.50, key="other_costs")
+        ad_cost = st.number_input("Advertising per sale ($)", min_value=0.0, value=0.0, step=0.50, key="ad_cost_v2")
+        returns_cost = st.number_input("Returns / damage allowance ($)", min_value=0.0, value=0.0, step=0.50, key="returns_cost_v2")
+    other_costs = st.number_input("Other variable costs per sale ($)", min_value=0.0, value=0.0, step=0.50, key="other_costs_v2")
     total_unit_cost = product_cost + shipping + fees + ad_cost + returns_cost + other_costs
     calculator_ready = selling_price > 0 and product_cost > 0
     profit = selling_price - total_unit_cost
