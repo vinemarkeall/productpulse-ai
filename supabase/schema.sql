@@ -53,6 +53,18 @@ alter table public.research_reports
   add column if not exists report jsonb default '{}'::jsonb,
   add column if not exists created_at timestamptz default now();
 
+-- Existing installations may have had nullable legacy columns. The app
+-- always supplies these values; enforce the same ownership/data contract.
+alter table public.competitors
+  alter column user_id set not null,
+  alter column product set not null,
+  alter column brand set not null,
+  alter column price set not null,
+  alter column rating set not null,
+  alter column reviews set not null,
+  alter column marketplace set not null,
+  alter column created_at set not null;
+
 create index if not exists competitors_user_product_created_idx
   on public.competitors(user_id, product, created_at desc);
 create index if not exists reports_user_created_idx
