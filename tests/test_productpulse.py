@@ -1,5 +1,9 @@
 from pathlib import Path
 
+import pytest
+
+from productpulse_logic import calculate_unit_economics
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -108,3 +112,60 @@ def test_paid_checkout_stays_disabled_during_free_beta():
     assert 'st.secrets.get("PUBLIC_BETA_MODE", "true")' in source
     assert 'if beta_mode:' in source
     assert "Premium subscriptions are not open during the beta." in source
+
+
+
+def test_incomplete_unit_economics_never_reports_partial_profit():
+    result = calculate_unit_economics(
+        selling_price=50,
+        product_cost=0,
+        shipping=5,
+        fees=4,
+        ad_cost=3,
+        returns_cost=1,
+        other_costs=2,
+    )
+
+    assert result["ready"] is False
+    assert result["total_variable_cost_per_sale"] is None
+    assert result["estimated_profit"] is None
+    assert result["estimated_margin_percent"] is None
+    assert result["break_even_selling_price"] is None
+    assert result["target_selling_price"] is None
+
+
+def test_complete_unit_economics_includes_all_entered_variable_costs():
+    result = calculate_unit_economics(
+        selling_price=50,
+        product_cost=20,
+        shipping=5,
+        fees=4,
+        ad_cost=3,
+        returns_cost=1,
+        other_costs=2,
+        target_margin=30,
+    )
+
+    assert result["ready"] is True
+    assert result["total_variable_cost_per_sale"] == 35
+    assert result["estimated_profit"] == 15
+    assert result["estimated_margin_percent"] == 30
+    assert result["break_even_selling_price"] == 35
+    assert result["target_selling_price"] == 50
+
+
+def test_unit_economics_rejects_invalid_target_margin():
+    with pytest.raises(ValueError):
+        calculate_unit_economics(
+            selling_price=50,
+            product_cost=20,
+            target_margin=100,
+        )
+
+
+def test_reports_mark_unavailable_signals_as_unavailable_not_zero():
+    source = (ROOT / "app.py").read_text(encoding="utf-8")
+    assert '"google_trends_interest": trends_score if not trend_series.empty else None' in source
+    assert "opportunity_score = None" in source
+    assert '"total_variable_cost_per_sale": round(total_unit_cost, 2) if calculator_ready else None' in source
+    assert '"estimated_profit": round(profit, 2) if calculator_ready else None' in source
