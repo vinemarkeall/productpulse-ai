@@ -82,3 +82,50 @@ A higher tier should be tied to real delivered capabilities, not simply a higher
 
 ## Trust and compliance
 Explain that competitor information is manually entered, Google Trends is relative search interest, and profit/opportunity figures are estimates. Never promise a winning product, guaranteed income, or a specific return. Complete privacy, terms, refund/cancellation, and support details before accepting live payments.
+
+
+## Customer-ready sales process
+
+### The first offer
+Lead with the Free plan and a concrete outcome: "Build one product research report and see the costs that affect your estimated profit." Avoid leading with an AI claim. The current product is a guided research workspace, not an automated sales-data platform.
+
+### Landing-page conversion path
+1. Visitor understands the audience and promise in the first screen.
+2. Visitor sees the three-step workflow and exact Free/Premium limits before creating an account.
+3. Visitor creates a Free account without entering a card.
+4. First session guides the user to research one product, enter at least one competitor, complete the cost calculator, and save a report.
+5. After the first saved report, explain the Free limit and show Premium as an optional upgrade—not a forced interruption.
+
+### Founder-led beta outreach
+Contact 20–30 beginner or part-time sellers individually. Ask for feedback and offer free access while testing. Suggested message:
+
+"Hey — I’m building ProductPulse AI, a simple workspace for comparing product listings, estimating profit after costs, and saving product research. I’m looking for a few beginner sellers to try it and tell me where it’s confusing or not useful. Would you be open to testing it? No pressure to buy or leave a review."
+
+Do not send bulk spam, imply an endorsement, or offer rewards for positive reviews. Ask permission before quoting feedback.
+
+### Activation checklist
+For each beta user, record whether they:
+- Created and confirmed an account.
+- Started a product research session.
+- Added at least one competitor listing they personally checked.
+- Entered realistic product, shipping, and fee assumptions.
+- Saved or exported a report.
+- Returned within seven days.
+- Can explain what they would pay for and why.
+
+### Pricing decision rules
+Keep $9.99/month and $99/year as hypotheses until tested. Interview at least 10 target users and observe actual usage from 20–30 beta users. Ask what job the tool helped them complete, what they currently use, and what would make them pay. Do not infer willingness to pay from compliments or survey answers alone. If users do not repeatedly save reports, improve the product's recurring value before discounting or buying ads.
+
+Premium currently adds unlimited saved reports and subscription self-management. That is a narrow paid benefit; do not market it as advanced marketplace intelligence. Before scaling paid acquisition, add and validate recurring-value features such as watchlists, side-by-side report comparisons, report history, or reliable permitted data integrations.
+
+### Weekly founder dashboard
+Track counts and rates separately:
+- Landing-page visits.
+- Account signups and confirmed emails.
+- First research sessions.
+- First saved reports.
+- 7-day returning users.
+- Upgrade clicks and completed paid checkouts (only after billing is live).
+- Cancellations, refunds, and support issues.
+
+A useful early signal is not raw traffic; it is whether new users complete a report and return to use the workflow again.
