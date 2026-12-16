@@ -11,7 +11,7 @@ Do not position ProductPulse as a proven winning-product detector, automated Ama
 
 | Tier | Price | Includes |
 |---|---:|---|
-| Free | $0 | Core research workspace, profit calculator, marketplace search links, downloads, and 5 saved reports/month |
+| Free | $0 | Core research workspace, profit calculator, marketplace search links, downloads, and 2 saved reports/month |
 | Premium monthly | $9.99/month | Everything in Free and unlimited saved reports |
 | Premium annual | $99/year | Same Premium access; equivalent to $8.25/month, about 17% below 12 monthly payments |
 
