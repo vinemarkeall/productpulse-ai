@@ -103,3 +103,35 @@ create policy "Users can read their own subscription"
 grant select, insert, update, delete on public.competitors to authenticated;
 grant select, insert, delete on public.research_reports to authenticated;
 grant select on public.subscriptions to authenticated;
+
+-- Persistent, account-owned product comparison candidates.
+create table if not exists public.product_comparison_candidates (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  name text not null check (char_length(name) between 1 and 160),
+  selling_price numeric(12,2) not null check (selling_price > 0),
+  supplier_cost numeric(12,2) not null check (supplier_cost >= 0),
+  shipping numeric(12,2) not null default 0 check (shipping >= 0),
+  fees numeric(12,2) not null default 0 check (fees >= 0),
+  ads numeric(12,2) not null default 0 check (ads >= 0),
+  competitor_price numeric(12,2) check (competitor_price > 0),
+  demand_rating integer not null default 50 check (demand_rating between 0 and 100),
+  competition_rating integer not null default 50 check (competition_rating between 0 and 100),
+  created_at timestamptz not null default now()
+);
+create index if not exists product_comparison_user_created_idx
+  on public.product_comparison_candidates(user_id, created_at desc);
+alter table public.product_comparison_candidates enable row level security;
+drop policy if exists "Users can read their own comparison candidates" on public.product_comparison_candidates;
+create policy "Users can read their own comparison candidates"
+  on public.product_comparison_candidates for select to authenticated
+  using ((select auth.uid()) = user_id);
+drop policy if exists "Users can add their own comparison candidates" on public.product_comparison_candidates;
+create policy "Users can add their own comparison candidates"
+  on public.product_comparison_candidates for insert to authenticated
+  with check ((select auth.uid()) = user_id);
+drop policy if exists "Users can delete their own comparison candidates" on public.product_comparison_candidates;
+create policy "Users can delete their own comparison candidates"
+  on public.product_comparison_candidates for delete to authenticated
+  using ((select auth.uid()) = user_id);
+grant select, insert, delete on public.product_comparison_candidates to authenticated;
