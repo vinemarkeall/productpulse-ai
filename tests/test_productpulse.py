@@ -30,6 +30,9 @@ def test_free_and_paid_billing_paths_exist():
     assert "stripe.checkout.Session.create" in source
     assert "premium_active" in source
     assert "reports_this_month >= 2" in source
+    assert 'st.secrets.get("STRIPE_BILLING_READY", "false")' in source
+    assert 'st.secrets.get("LEGAL_PAGES_APPROVED", "false")' in source
+    assert 'st.secrets.get("SUPPORT_EMAIL", "").strip()' in source
 
 
 def test_customer_legal_drafts_are_present_and_marked_as_drafts():
