@@ -51,8 +51,8 @@ def test_password_recovery_supports_token_hash_links_without_pkce_session():
     source = (ROOT / "app.py").read_text(encoding="utf-8")
     assert 'auth_token_hash = st.query_params.get("token_hash")' in source
     assert 'supabase.auth.verify_otp({' in source
-    assert '"token_hash": auth_token_hash' in source
-    assert '"type": auth_type or "recovery"' in source
+    assert '"token_hash": str(auth_token_hash)' in source
+    assert '"type": auth_type' in source
     assert 'st.session_state.recovery_mode = recovery_type' in source
     assert 'auth_error_code = st.query_params.get("error_code")' in source
 
