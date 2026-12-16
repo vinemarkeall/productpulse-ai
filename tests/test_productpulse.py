@@ -34,7 +34,9 @@ def test_subscription_webhook_verifies_stripe_signature():
 def test_free_and_paid_billing_paths_exist():
     source = (ROOT / "app.py").read_text(encoding="utf-8")
     assert 'elif page == "Plans & billing"' in source
-    assert "stripe.checkout.Session.create" in source
+    assert "client.v1.checkout.sessions.create({" in source
+    assert "client.v1.billing_portal.sessions.create({" in source
+    assert "from stripe import StripeClient" in source
     assert "premium_active" in source
     assert "reports_this_month >= 2" in source
     assert 'st.secrets.get("STRIPE_BILLING_READY", "false")' in source
