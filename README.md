@@ -10,7 +10,8 @@ A Streamlit product-research workspace for competitor notes, Google Trends signa
    SUPABASE_URL = "https://YOUR_PROJECT.supabase.co"
    SUPABASE_KEY = "YOUR_SUPABASE_ANON_OR_PUBLISHABLE_KEY"
    APP_URL = "https://YOUR-APP.streamlit.app"
-SUPPORT_EMAIL = "support@YOUR-DOMAIN.com"
+   SUPPORT_EMAIL = "support@YOUR-DOMAIN.com"
+   PUBLIC_BETA_MODE = "true"
    ```
 3. Use the Supabase anon/publishable key in Streamlit, never the service-role key.
 4. Run `supabase/schema.sql` in Supabase SQL Editor.
@@ -73,3 +74,8 @@ Run `python -m compileall -q .` and `pytest -q`.
 ## Pricing display and launch marketing
 
 The recommended early-access offer is $9.99/month or $99/year. Create Stripe recurring prices at those exact amounts before setting STRIPE_PRICE_ID_MONTHLY and STRIPE_PRICE_ID_YEARLY. Optional Streamlit display overrides are PREMIUM_MONTHLY_DISPLAY and PREMIUM_YEARLY_DISPLAY; keep these labels consistent with the actual Stripe prices. The launch marketing plan, 30-day schedule, content strategy, and revenue scenarios are in MARKETING_PLAN.md. These prices should be validated with customer interviews and conversion data before being treated as permanent.
+
+
+## Free early-access launch mode
+
+Keep `PUBLIC_BETA_MODE = "true"` in Streamlit secrets while inviting initial users. This keeps paid checkout hidden even if Stripe credentials are present. Do not switch it to `false` until the Stripe webhook, test checkout/cancellation, legal documents, support contact, and account-entitlement checks have all been completed. Product comparisons are stored in `public.product_comparison_candidates`; apply the current `supabase/schema.sql` to new environments so the table and account-scoped RLS policies are created.
