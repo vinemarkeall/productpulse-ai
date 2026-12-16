@@ -1,0 +1,88 @@
+-- ProductPulse AI production data foundation
+-- Run this in Supabase SQL Editor before inviting customers.
+-- Uses Supabase Auth user IDs and Row Level Security for customer-owned data.
+
+create extension if not exists pgcrypto;
+
+create table if not exists public.competitors (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  product text not null check (char_length(product) between 1 and 160),
+  brand text not null check (char_length(brand) between 1 and 160),
+  price numeric(12,2) not null check (price >= 0),
+  rating numeric(3,2) not null default 0 check (rating between 0 and 5),
+  reviews integer not null default 0 check (reviews >= 0),
+  marketplace text not null default 'Other',
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.research_reports (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  product text not null check (char_length(product) between 1 and 160),
+  report jsonb not null default '{}'::jsonb,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.subscriptions (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null unique references auth.users(id) on delete cascade,
+  stripe_customer_id text unique,
+  stripe_subscription_id text unique,
+  stripe_price_id text,
+  status text not null default 'inactive',
+  current_period_end timestamptz,
+  cancel_at_period_end boolean not null default false,
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists competitors_user_product_created_idx
+  on public.competitors(user_id, product, created_at desc);
+create index if not exists reports_user_created_idx
+  on public.research_reports(user_id, created_at desc);
+
+alter table public.competitors enable row level security;
+alter table public.research_reports enable row level security;
+alter table public.subscriptions enable row level security;
+
+drop policy if exists "Users can read their own competitors" on public.competitors;
+create policy "Users can read their own competitors"
+  on public.competitors for select to authenticated
+  using ((select auth.uid()) = user_id);
+drop policy if exists "Users can add their own competitors" on public.competitors;
+create policy "Users can add their own competitors"
+  on public.competitors for insert to authenticated
+  with check ((select auth.uid()) = user_id);
+drop policy if exists "Users can update their own competitors" on public.competitors;
+create policy "Users can update their own competitors"
+  on public.competitors for update to authenticated
+  using ((select auth.uid()) = user_id)
+  with check ((select auth.uid()) = user_id);
+drop policy if exists "Users can delete their own competitors" on public.competitors;
+create policy "Users can delete their own competitors"
+  on public.competitors for delete to authenticated
+  using ((select auth.uid()) = user_id);
+
+drop policy if exists "Users can read their own reports" on public.research_reports;
+create policy "Users can read their own reports"
+  on public.research_reports for select to authenticated
+  using ((select auth.uid()) = user_id);
+drop policy if exists "Users can add their own reports" on public.research_reports;
+create policy "Users can add their own reports"
+  on public.research_reports for insert to authenticated
+  with check ((select auth.uid()) = user_id);
+drop policy if exists "Users can delete their own reports" on public.research_reports;
+create policy "Users can delete their own reports"
+  on public.research_reports for delete to authenticated
+  using ((select auth.uid()) = user_id);
+
+-- Subscription records are written only by the Stripe webhook using the
+-- Supabase service-role key. Signed-in customers may only read their own row.
+drop policy if exists "Users can read their own subscription" on public.subscriptions;
+create policy "Users can read their own subscription"
+  on public.subscriptions for select to authenticated
+  using ((select auth.uid()) = user_id);
+
+grant select, insert, update, delete on public.competitors to authenticated;
+grant select, insert, delete on public.research_reports to authenticated;
+grant select on public.subscriptions to authenticated;
