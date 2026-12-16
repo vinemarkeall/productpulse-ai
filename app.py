@@ -12,6 +12,7 @@ from pytrends.request import TrendReq
 from supabase import create_client
 import stripe
 from openai import OpenAI
+from productpulse_logic import calculate_unit_economics
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import letter
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
@@ -426,6 +427,15 @@ def build_pdf_report(report_data):
         "ProductPulseBody", parent=styles["BodyText"], fontSize=9,
         leading=13, textColor=colors.HexColor("#334155"),
     )
+
+    def format_money(value):
+        return "Not calculated" if value is None else "$" + f"{float(value):,.2f}"
+
+    def format_percent(value):
+        return "Not calculated" if value is None else f"{float(value):.1f}%"
+
+    def format_score(value, unavailable_label):
+        return unavailable_label if value is None else f"{int(value)}/100"
     story = [
         Paragraph("ProductPulse AI", title_style),
         Paragraph(
@@ -437,24 +447,24 @@ def build_pdf_report(report_data):
     ]
     rows = [
         ["RESEARCH METRIC", "RESULT"],
-        ["Selling price", "$" + f'{report_data.get("selling_price", 0):,.2f}'],
-        ["Product / supplier cost", "$" + f'{report_data.get("product_cost", 0):,.2f}'],
-        ["Shipping / fulfillment", "$" + f'{report_data.get("shipping", 0):,.2f}'],
-        ["Marketplace / payment fees", "$" + f'{report_data.get("fees", 0):,.2f}'],
-        ["Advertising per sale", "$" + f'{report_data.get("advertising_per_sale", 0):,.2f}'],
-        ["Returns / damage allowance per sale", "$" + f'{report_data.get("returns_allowance_per_sale", 0):,.2f}'],
-        ["Other variable costs per sale", "$" + f'{report_data.get("other_variable_costs_per_sale", 0):,.2f}'],
-        ["Total variable cost per sale", "$" + f'{report_data.get("total_variable_cost_per_sale", 0):,.2f}'],
-        ["Target selling price", "$" + f'{report_data.get("target_selling_price", 0):,.2f}'],
-        ["Estimated profit per sale", "$" + f'{report_data.get("estimated_profit", 0):,.2f}'],
-        ["Estimated profit margin", f'{report_data.get("estimated_margin_percent", 0):.1f}%'],
+        ["Selling price", format_money(report_data.get("selling_price", 0))],
+        ["Product / supplier cost", format_money(report_data.get("product_cost", 0))],
+        ["Shipping / fulfillment", format_money(report_data.get("shipping", 0))],
+        ["Marketplace / payment fees", format_money(report_data.get("fees", 0))],
+        ["Advertising per sale", format_money(report_data.get("advertising_per_sale", 0))],
+        ["Returns / damage allowance per sale", format_money(report_data.get("returns_allowance_per_sale", 0))],
+        ["Other variable costs per sale", format_money(report_data.get("other_variable_costs_per_sale", 0))],
+        ["Total variable cost per sale", format_money(report_data.get("total_variable_cost_per_sale"))],
+        ["Target selling price", format_money(report_data.get("target_selling_price"))],
+        ["Estimated profit per sale", format_money(report_data.get("estimated_profit"))],
+        ["Estimated profit margin", format_percent(report_data.get("estimated_margin_percent"))],
         ["Competitor listings entered", str(report_data.get("competitors_entered", 0))],
         ["Average entered competitor price", (
             "Not available" if report_data.get("average_entered_competitor_price") is None
             else "$" + f'{report_data.get("average_entered_competitor_price", 0):,.2f}'
         )],
-        ["Google Trends relative interest", f'{report_data.get("google_trends_interest", 0)}/100'],
-        ["Experimental opportunity estimate", f'{report_data.get("experimental_opportunity_estimate", 0)}/100'],
+        ["Google Trends relative interest", format_score(report_data.get("google_trends_interest"), "Not available")],
+        ["Experimental opportunity estimate", format_score(report_data.get("experimental_opportunity_estimate"), "Not calculated")],
     ]
     table = Table(rows, colWidths=[3.55 * inch, 2.45 * inch], repeatRows=1)
     table.setStyle(TableStyle([
@@ -671,12 +681,22 @@ elif page == "Research":
         ad_cost = st.number_input("Advertising per sale ($)", min_value=0.0, value=0.0, step=0.50, key="ad_cost_v2")
         returns_cost = st.number_input("Returns / damage allowance ($)", min_value=0.0, value=0.0, step=0.50, key="returns_cost_v2")
     other_costs = st.number_input("Other variable costs per sale ($)", min_value=0.0, value=0.0, step=0.50, key="other_costs_v2")
-    total_unit_cost = product_cost + shipping + fees + ad_cost + returns_cost + other_costs
-    calculator_ready = selling_price > 0 and product_cost > 0
-    profit = selling_price - total_unit_cost
-    margin = (profit / selling_price * 100) if calculator_ready else 0.0
     target_margin = st.slider("Target profit margin", min_value=10, max_value=70, value=30, step=5)
-    target_price = total_unit_cost / (1 - target_margin / 100) if calculator_ready else 0.0
+    economics = calculate_unit_economics(
+        selling_price=selling_price,
+        product_cost=product_cost,
+        shipping=shipping,
+        fees=fees,
+        ad_cost=ad_cost,
+        returns_cost=returns_cost,
+        other_costs=other_costs,
+        target_margin=target_margin,
+    )
+    calculator_ready = economics["ready"]
+    total_unit_cost = economics["total_variable_cost_per_sale"]
+    profit = economics["estimated_profit"]
+    margin = economics["estimated_margin_percent"]
+    target_price = economics["target_selling_price"]
     q1, q2, q3, q4 = st.columns(4)
     if calculator_ready:
         q1.metric("Estimated profit per sale", "$" + f"{profit:,.2f}")
@@ -736,7 +756,7 @@ elif page == "Research":
         st.metric("Experimental opportunity estimate", f"{opportunity_score}/100")
         st.caption(f"Based on {len(score_inputs)} available signals. Missing signals are excluded and remaining weights are rescaled; this is still a planning heuristic, not a market forecast.")
     else:
-        opportunity_score = 0
+        opportunity_score = None
         st.info("Not enough usable information to calculate an opportunity estimate yet. Add real cost inputs and competitor listings, and try the demand signal again.")
 
     # ---------- Export and save ----------
@@ -747,15 +767,34 @@ elif page == "Research":
         "advertising_per_sale": round(ad_cost, 2),
         "returns_allowance_per_sale": round(returns_cost, 2),
         "other_variable_costs_per_sale": round(other_costs, 2),
-        "total_variable_cost_per_sale": round(total_unit_cost, 2),
+        "total_variable_cost_per_sale": round(total_unit_cost, 2) if calculator_ready else None,
         "target_margin_percent": target_margin,
-        "target_selling_price": round(target_price, 2),
-        "estimated_profit": round(profit, 2), "estimated_margin_percent": round(margin, 2),
+        "target_selling_price": round(target_price, 2) if calculator_ready else None,
+        "estimated_profit": round(profit, 2) if calculator_ready else None,
+        "estimated_margin_percent": round(margin, 2) if calculator_ready else None,
         "competitors_entered": len(competitors),
         "average_entered_competitor_price": round(avg_price, 2) if avg_price is not None else None,
-        "google_trends_interest": trends_score, "competitive_assessment": competition_score,
+        "google_trends_interest": trends_score if not trend_series.empty else None,
+        "competitive_assessment": competition_score,
         "experimental_opportunity_estimate": opportunity_score,
-        "data_status": "Marketplace information manually entered by the user; Google Trends is relative search interest; profit and score are estimates.",
+        "data_status": (
+            "Marketplace information is manually entered; Google Trends is relative search interest, not sales volume. "
+            + (
+                "Unit economics are estimates based on the entered costs. "
+                if calculator_ready
+                else "Unit economics are not calculated until both selling price and product / supplier cost are entered. "
+            )
+            + (
+                "Google Trends data was unavailable for this research phrase. "
+                if trend_series.empty
+                else ""
+            )
+            + (
+                "The opportunity estimate was not calculated because fewer than two signals were available."
+                if opportunity_score is None
+                else "The opportunity estimate is a planning heuristic, not a market forecast."
+            )
+        ),
     }
     st.divider()
     st.markdown('<div class="pp-section-label">06 · GET A SECOND OPINION</div>', unsafe_allow_html=True)
@@ -818,7 +857,8 @@ elif page == "Research":
         "Estimated Profit ($)": report_data["estimated_profit"], "Estimated Margin (%)": report_data["estimated_margin_percent"],
         "Competitors Entered": report_data["competitors_entered"],
         "Average Entered Competitor Price ($)": report_data["average_entered_competitor_price"],
-        "Google Trends Interest": trends_score, "Experimental Opportunity Estimate": opportunity_score,
+        "Google Trends Interest": report_data["google_trends_interest"],
+        "Experimental Opportunity Estimate": report_data["experimental_opportunity_estimate"],
         "Data Status": report_data["data_status"],
     }])
     st.subheader("Your research report")
