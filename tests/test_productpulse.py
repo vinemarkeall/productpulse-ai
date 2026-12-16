@@ -88,3 +88,16 @@ def test_password_reset_returns_to_streamlit_app():
     assert 'options={"redirect_to": APP_URL}' in source
     assert "Too many password-reset requests were made recently." in source
     assert 'st.error(f"We couldn\'t request a reset email: {exc}")' not in source
+
+
+def test_product_comparison_is_persisted_with_account_scoped_rls():
+    sql = (ROOT / "supabase" / "schema.sql").read_text(encoding="utf-8").lower()
+    source = (ROOT / "app.py").read_text(encoding="utf-8")
+    assert "create table if not exists public.product_comparison_candidates" in sql
+    assert "alter table public.product_comparison_candidates enable row level security" in sql
+    assert "users can read their own comparison candidates" in sql
+    assert "users can add their own comparison candidates" in sql
+    assert "users can delete their own comparison candidates" in sql
+    assert 'supabase.table("product_comparison_candidates")' in source
+    assert 'elif page == "Product comparison"' in source
+    assert "load_comparison_candidates()" in source
