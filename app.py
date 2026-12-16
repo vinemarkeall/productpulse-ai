@@ -1,5 +1,6 @@
 import json
 from datetime import date
+from pathlib import Path
 from urllib.parse import quote_plus
 
 import pandas as pd
@@ -281,7 +282,7 @@ with st.sidebar:
     st.markdown("## 📈 ProductPulse")
     st.caption("Your product research workspace")
     st.divider()
-    page = st.radio("Workspace", ["Overview", "Research", "Saved reports", "Plans & billing", "Account"], key="page", label_visibility="collapsed")
+    page = st.radio("Workspace", ["Overview", "Research", "Saved reports", "Plans & billing", "Legal & support", "Account"], key="page", label_visibility="collapsed")
     st.divider()
     st.caption("SIGNED IN AS")
     st.caption(user_email or "Account")
@@ -577,6 +578,31 @@ elif page == "Plans & billing":
     st.subheader("Billing security")
     st.caption("Payments are processed by Stripe Checkout. ProductPulse does not store card numbers. Subscription access is based on webhook-synchronized subscription status.")
     st.caption("Premium access must not be enabled until the Stripe webhook has been deployed and test events have successfully updated the correct Supabase account.")
+
+# ---------- Legal and support ----------
+elif page == "Legal & support":
+    st.title("Legal & support")
+    st.write("Review the service information and contact the operator for help.")
+    legal_dir = Path(__file__).resolve().parent / "legal"
+    privacy_path = legal_dir / "PRIVACY_POLICY_DRAFT.md"
+    terms_path = legal_dir / "TERMS_OF_SERVICE_DRAFT.md"
+    st.warning("The privacy and terms documents in this pre-launch build are drafts with required business details still to be completed. They are not final legal policies. Live payments must remain disabled until these are completed and reviewed.")
+    privacy_text = privacy_path.read_text(encoding="utf-8") if privacy_path.exists() else "Privacy policy draft is not available."
+    terms_text = terms_path.read_text(encoding="utf-8") if terms_path.exists() else "Terms of service draft is not available."
+    privacy_tab, terms_tab, support_tab = st.tabs(["Privacy policy", "Terms of service", "Support"])
+    with privacy_tab:
+        st.markdown(privacy_text)
+    with terms_tab:
+        st.markdown(terms_text)
+    with support_tab:
+        st.subheader("Need help?")
+        st.write("For account access, billing, data export, or deletion requests, contact the ProductPulse operator.")
+        support_email = st.secrets.get("SUPPORT_EMAIL", "")
+        if support_email:
+            st.link_button("Email ProductPulse support", "mailto:" + support_email, use_container_width=True)
+        else:
+            st.info("The app owner must add SUPPORT_EMAIL to Streamlit secrets before public launch.")
+        st.caption("Do not send passwords, card details, or other sensitive information in a support request.")
 
 # ---------- Account ----------
 elif page == "Account":
