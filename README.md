@@ -1,2 +1,66 @@
-# productpulse-ai
-AI-powered product research dashboard
+# ProductPulse AI
+
+A Streamlit product-research workspace for competitor notes, Google Trends signals, unit-economics estimates, and saved reports.
+
+## Deploy and configure
+
+1. Deploy this repository with Streamlit Community Cloud using `app.py` as the entry point.
+2. Add the following to Streamlit app secrets (never commit credentials to Git):
+   ```toml
+   SUPABASE_URL = "https://YOUR_PROJECT.supabase.co"
+   SUPABASE_KEY = "YOUR_SUPABASE_ANON_OR_PUBLISHABLE_KEY"
+   APP_URL = "https://YOUR-APP.streamlit.app"
+   ```
+3. Use the Supabase anon/publishable key in Streamlit, never the service-role key.
+4. Run `supabase/schema.sql` in Supabase SQL Editor.
+5. Add the exact Streamlit URL to Supabase Authentication > URL Configuration > Redirect URLs.
+6. Configure email confirmation, password-reset templates, and reliable SMTP before public launch.
+
+## Data security
+
+The SQL schema creates customer tables and enables Row Level Security (RLS). Customers can only read/write their own competitor and report records. Subscription records are read-only to customers and are updated by the signed Stripe webhook.
+
+Do not launch with customer data until the schema is applied and the RLS tests pass. Never expose the Supabase service-role key in Streamlit secrets or client-visible code.
+
+## Stripe subscriptions (test mode first)
+
+Add these to Streamlit secrets after creating monthly and annual recurring prices in Stripe:
+```toml
+STRIPE_SECRET_KEY = "sk_test_..."
+STRIPE_PRICE_ID_MONTHLY = "price_..."
+STRIPE_PRICE_ID_YEARLY = "price_..."
+```
+
+Deploy `supabase/functions/stripe-webhook/index.ts` with:
+- `STRIPE_SECRET_KEY`
+- `STRIPE_WEBHOOK_SECRET`
+- `SUPABASE_URL`
+- `SUPABASE_SERVICE_ROLE_KEY` (Edge Function only; never put this in Streamlit)
+
+Configure the Stripe webhook URL:
+`https://YOUR_PROJECT.supabase.co/functions/v1/stripe-webhook`
+
+Subscribe to:
+- `checkout.session.completed`
+- `customer.subscription.created`
+- `customer.subscription.updated`
+- `customer.subscription.deleted`
+
+The webhook verifies Stripe signatures and syncs subscription status. Test successful checkout, renewal/update, and cancellation before enabling paid entitlements or using live keys.
+
+## Before charging customers
+
+- Test signup, email confirmation, login, logout, and password reset on the deployed URL.
+- Test two accounts and confirm neither can access the other's records.
+- Create, save, reload, and download reports.
+- Complete Stripe test checkout and cancellation; confirm the webhook updates the correct account.
+- Add your business identity, contact details, privacy policy, terms, refund/cancellation policy, and support process. Have terms reviewed for your business and jurisdiction.
+- Never describe marketplace links or Google Trends as verified sales data. Competitor listings are user-entered and Trends is relative search interest.
+
+## Product limitations
+
+Marketplace links open public search pages; competitor data is entered by the customer. Google Trends is relative interest, not sales volume. Profit and opportunity values are estimates, not guarantees. Do not advertise automated marketplace scraping or guaranteed winning products.
+
+## Automated checks
+
+Run `python -m compileall -q .` and `pytest -q`.
