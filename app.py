@@ -84,41 +84,43 @@ except Exception:
     st.stop()
 
 # ---------- Authentication callbacks ----------
-# Token-hash links work across email apps and browser sessions: unlike PKCE
-# code exchange, verify_otp does not depend on a code verifier stored in the
-# original Streamlit session.
-auth_code = st.query_params.get("code")
+# Use token-hash email links: PKCE codes cannot reliably be exchanged by a
+# Streamlit server because the browser's original code verifier is not shared.
 auth_token_hash = st.query_params.get("token_hash")
-auth_type = st.query_params.get("type", "")
+auth_type = str(st.query_params.get("type", "")).lower()
 auth_error_code = st.query_params.get("error_code")
-auth_error_description = st.query_params.get("error_description")
 
 if auth_error_code:
-    st.session_state.auth_error = "This email link is invalid or expired. Request a fresh password reset email."
+    st.session_state.auth_error = "This email link is invalid or expired. Request a fresh link and open it in the same browser."
     st.query_params.clear()
-elif (auth_token_hash or auth_code) and not st.session_state.auth_code_handled:
+elif auth_token_hash and not st.session_state.auth_code_handled:
     recovery_type = auth_type == "recovery"
     try:
-        if auth_token_hash:
-            auth_result = supabase.auth.verify_otp({
-                "token_hash": auth_token_hash,
-                "type": auth_type or "recovery",
-            })
-        else:
-            try:
-                auth_result = supabase.auth.exchange_code_for_session({"auth_code": auth_code})
-            except Exception:
-                auth_result = supabase.auth.exchange_code_for_session(auth_code)
-        if not getattr(auth_result, "user", None):
+        if auth_type not in {"recovery", "email", "signup", "magiclink", "invite", "email_change"}:
+            raise ValueError("Unsupported email verification link type.")
+        auth_result = supabase.auth.verify_otp({
+            "token_hash": str(auth_token_hash),
+            "type": auth_type,
+        })
+        verified_user = getattr(auth_result, "user", None)
+        if verified_user is None:
+            verified_session = getattr(auth_result, "session", None)
+            verified_user = getattr(verified_session, "user", None) if verified_session else None
+        if verified_user is None:
             raise ValueError("Supabase did not return an authenticated user.")
-        st.session_state.user = auth_result.user
+        st.session_state.user = verified_user
         st.session_state.auth_code_handled = True
         st.session_state.recovery_mode = recovery_type
         st.session_state.auth_error = None
         st.query_params.clear()
         st.rerun()
-    except Exception:
-        st.session_state.auth_error = "This email link could not be verified. It may be expired, already used, or the Supabase email template may still be using the old link format. Request a fresh link."
+    except Exception as exc:
+        # Keep the failure actionable without exposing tokens or provider internals.
+        st.session_state.auth_error = (
+            "We couldn't verify this email link. It may be expired, already used, "
+            "or the Supabase email template is not using the ProductPulse token-hash link. "
+            "Request a fresh email and try again."
+        )
         st.query_params.clear()
 
 def show_auth():
@@ -205,10 +207,13 @@ def show_auth():
                     st.warning("Enter the email address for your account.")
                 else:
                     try:
-                        supabase.auth.reset_password_for_email(reset_email.strip(), options={"redirect_to": APP_URL})
-                        st.success("If that account exists, a reset email has been sent. Open the link in this same browser.")
-                    except Exception:
-                        st.error("We couldn't send the reset email. Check the address and try again.")
+                        supabase.auth.reset_password_for_email(
+                            reset_email.strip(),
+                            options={"redirect_to": APP_URL},
+                        )
+                        st.success("If that account exists, a reset email has been requested. Check your inbox and spam folder. Open the newest link in the same browser.")
+                    except Exception as exc:
+                        st.error(f"We couldn't request a reset email: {exc}")
 
     with signup_tab:
         with st.form("signup_form"):
@@ -225,14 +230,19 @@ def show_auth():
                 st.warning("Your passwords do not match.")
             else:
                 try:
-                    result = supabase.auth.sign_up({"email": new_email.strip(), "password": new_password})
+                    result = supabase.auth.sign_up({
+                        "email": new_email.strip(),
+                        "password": new_password,
+                        "options": {"email_redirect_to": APP_URL},
+                    })
                     if result.session:
                         st.session_state.user = result.user
                         st.rerun()
                     else:
-                        st.success("Account created. Check your email and confirm your address before logging in.")
-                except Exception:
-                    st.error("Account creation failed. Check the email address and password requirements.")
+                        st.success("Your account request was accepted. Check your inbox and spam folder for the confirmation email. Open the newest confirmation link in the same browser, then return here to log in.")
+                        st.info("If no email arrives, the project owner must check Supabase Auth email delivery and configure custom SMTP before inviting customers.")
+                except Exception as exc:
+                    st.error(f"Account creation failed: {exc}")
 
 if st.session_state.user is None or st.session_state.recovery_mode:
     show_auth()
@@ -537,20 +547,28 @@ elif page == "Research":
 
     st.divider()
     st.subheader("Profit calculator")
-    st.caption("Enter your own expected costs. Include fulfillment, advertising, returns, and platform expenses in your estimates.")
-    p1, p2 = st.columns(2)
+    st.caption("Model the costs that reduce what you keep from each sale. Use a per-unit estimate for advertising, returns, and other variable expenses.")
+    p1, p2, p3 = st.columns(3)
     with p1:
         selling_price = st.number_input("Your selling price ($)", min_value=0.0, value=49.99, step=0.50, key="selling_price")
         product_cost = st.number_input("Product / supplier cost ($)", min_value=0.0, value=15.00, step=0.50, key="product_cost")
     with p2:
         shipping = st.number_input("Shipping / fulfillment ($)", min_value=0.0, value=5.00, step=0.50, key="shipping")
         fees = st.number_input("Marketplace / payment fees ($)", min_value=0.0, value=5.00, step=0.50, key="fees")
-    profit = selling_price - product_cost - shipping - fees
+    with p3:
+        ad_cost = st.number_input("Advertising per sale ($)", min_value=0.0, value=0.0, step=0.50, key="ad_cost")
+        returns_cost = st.number_input("Returns / damage allowance ($)", min_value=0.0, value=0.0, step=0.50, key="returns_cost")
+    other_costs = st.number_input("Other variable costs per sale ($)", min_value=0.0, value=0.0, step=0.50, key="other_costs")
+    total_unit_cost = product_cost + shipping + fees + ad_cost + returns_cost + other_costs
+    profit = selling_price - total_unit_cost
     margin = (profit / selling_price * 100) if selling_price > 0 else 0.0
-    q1, q2, q3 = st.columns(3)
+    target_margin = st.slider("Target profit margin", min_value=10, max_value=70, value=30, step=5)
+    target_price = total_unit_cost / (1 - target_margin / 100) if target_margin < 100 else 0.0
+    q1, q2, q3, q4 = st.columns(4)
     q1.metric("Estimated profit per sale", "$" + f"{profit:,.2f}")
     q2.metric("Estimated profit margin", f"{margin:.1f}%")
-    q3.metric("Break-even selling price", "$" + f"{product_cost + shipping + fees:,.2f}")
+    q3.metric("Break-even selling price", "$" + f"{total_unit_cost:,.2f}")
+    q4.metric(f"Price for {target_margin}% margin", "$" + f"{target_price:,.2f}")
     if profit < 0:
         st.warning("Your current inputs show a loss per sale. Review your price and cost assumptions.")
     elif selling_price > 0:
@@ -590,6 +608,12 @@ elif page == "Research":
         "research_date": str(date.today()), "product": product,
         "selling_price": round(selling_price, 2), "product_cost": round(product_cost, 2),
         "shipping": round(shipping, 2), "fees": round(fees, 2),
+        "advertising_per_sale": round(ad_cost, 2),
+        "returns_allowance_per_sale": round(returns_cost, 2),
+        "other_variable_costs_per_sale": round(other_costs, 2),
+        "total_variable_cost_per_sale": round(total_unit_cost, 2),
+        "target_margin_percent": target_margin,
+        "target_selling_price": round(target_price, 2),
         "estimated_profit": round(profit, 2), "estimated_margin_percent": round(margin, 2),
         "competitors_entered": len(competitors),
         "average_entered_competitor_price": round(avg_price, 2) if avg_price is not None else None,
@@ -601,6 +625,12 @@ elif page == "Research":
         "Product": product, "Research Date": report_data["research_date"],
         "Selling Price ($)": report_data["selling_price"], "Product Cost ($)": report_data["product_cost"],
         "Shipping ($)": report_data["shipping"], "Fees ($)": report_data["fees"],
+        "Advertising / sale ($)": report_data["advertising_per_sale"],
+        "Returns allowance / sale ($)": report_data["returns_allowance_per_sale"],
+        "Other variable costs / sale ($)": report_data["other_variable_costs_per_sale"],
+        "Total variable cost / sale ($)": report_data["total_variable_cost_per_sale"],
+        "Target margin (%)": report_data["target_margin_percent"],
+        "Target selling price ($)": report_data["target_selling_price"],
         "Estimated Profit ($)": report_data["estimated_profit"], "Estimated Margin (%)": report_data["estimated_margin_percent"],
         "Competitors Entered": report_data["competitors_entered"],
         "Average Entered Competitor Price ($)": report_data["average_entered_competitor_price"],
