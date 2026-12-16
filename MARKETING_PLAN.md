@@ -17,7 +17,7 @@ Do not position ProductPulse as a proven winning-product detector, automated Ama
 
 These are test prices, not proven optimal prices. Keep the offer simple until customers repeatedly use the product. The current Premium feature set is intentionally narrow, so do not price it like an established intelligence suite.
 
-Stripe setup: create recurring Stripe prices that exactly match the displayed offer. Add IDs to STRIPE_PRICE_ID_MONTHLY and STRIPE_PRICE_ID_YEARLY. The displayed labels can be changed with PREMIUM_MONTHLY_DISPLAY and PREMIUM_YEARLY_DISPLAY. Keep Stripe in test mode until checkout, webhook, cancellation, and account entitlement tests pass.
+Stripe setup: create recurring Stripe prices that exactly match the displayed offer. Add IDs to STRIPE_PRICE_ID_MONTHLY and STRIPE_PRICE_ID_YEARLY. The displayed labels can be changed with PREMIUM_MONTHLY_DISPLAY and PREMIUM_YEARLY_DISPLAY. Keep Stripe in test mode until checkout, webhook, cancellation, and account entitlement tests pass. The app also requires STRIPE_BILLING_READY=true, LEGAL_PAGES_APPROVED=true, and SUPPORT_EMAIL to be set in Streamlit secrets before Premium checkout is shown. Keep both approval flags false until the webhook is deployed and tested, customer-facing legal pages are complete and reviewed, and support contact details are live.
 
 ## Customer acquisition
 
