@@ -26,6 +26,41 @@ def test_customer_tables_have_row_level_security():
     assert "revoke all on table public.competitors, public.research_reports, public.subscriptions from anon" in sql.lower()
 
 
+
+def test_every_customer_data_table_has_account_scoped_rls():
+    sql = (ROOT / "supabase" / "schema.sql").read_text(encoding="utf-8").lower()
+    ownership_policies = {
+        "competitors": [
+            "users can read their own competitors",
+            "users can add their own competitors",
+            "users can update their own competitors",
+            "users can delete their own competitors",
+        ],
+        "research_reports": [
+            "users can read their own reports",
+            "users can add their own reports",
+            "users can delete their own reports",
+        ],
+        "product_comparison_candidates": [
+            "users can read their own comparison candidates",
+            "users can add their own comparison candidates",
+            "users can delete their own comparison candidates",
+        ],
+        "product_watchlist": [
+            "users can read their own watchlist",
+            "users can add their own watchlist items",
+            "users can delete their own watchlist items",
+        ],
+        "subscriptions": ["users can read their own subscription"],
+    }
+    for table, policies in ownership_policies.items():
+        assert f"alter table public.{table} enable row level security" in sql
+        for policy in policies:
+            assert policy in sql
+    assert "using ((select auth.uid()) = user_id)" in sql
+    assert "with check ((select auth.uid()) = user_id)" in sql
+
+
 def test_subscription_webhook_verifies_stripe_signature():
     source = (ROOT / "supabase" / "functions" / "stripe-webhook" / "index.ts").read_text(encoding="utf-8")
     assert "constructEventAsync" in source
