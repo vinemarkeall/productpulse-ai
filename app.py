@@ -219,7 +219,7 @@ def show_auth():
                 st.warning("Enter both your email address and password.")
             else:
                 try:
-                    result = supabase.auth.sign_in_with_password({"email": email.strip(), "password": password})
+                    result = supabase.auth.sign_in_with_password({"email": email.strip().lower(), "password": password})
                     st.session_state.user = result.user
                     st.session_state.auth_error = None
                     st.rerun()
@@ -238,7 +238,7 @@ def show_auth():
                         # sends token_hash back to this Streamlit app, which verifies it
                         # server-side before allowing a password update.
                         supabase.auth.reset_password_for_email(
-                            reset_email.strip(),
+                            reset_email.strip().lower(),
                             options={"redirect_to": APP_URL},
                         )
                         st.success("If that account exists, a reset email has been requested. Check your inbox and spam folder. Open the newest link in the same browser.")
@@ -265,7 +265,7 @@ def show_auth():
             else:
                 try:
                     result = supabase.auth.sign_up({
-                        "email": new_email.strip(),
+                        "email": new_email.strip().lower(),
                         "password": new_password,
                         "options": {"email_redirect_to": APP_URL},
                     })
@@ -273,11 +273,16 @@ def show_auth():
                         st.session_state.user = result.user
                         st.rerun()
                     else:
-                        st.session_state.pending_confirmation_email = new_email.strip()
+                        st.session_state.pending_confirmation_email = new_email.strip().lower()
                         st.success("Your account request was accepted. Check your inbox and spam folder for the confirmation email. Open the newest confirmation link in the same browser, then return here to log in.")
                         st.info("If no email arrives, use the resend button below. For customer-facing delivery, the project owner must configure custom SMTP in Supabase.")
                 except Exception as exc:
-                    st.error(f"Account creation failed: {exc}")
+                    error_text = str(exc).lower()
+                    if "rate limit" in error_text or "too many requests" in error_text:
+                        st.warning("Too many account-creation attempts were made recently. Wait a little and try again.")
+                    else:
+                        # Keep provider internals and account-existence details out of the public UI.
+                        st.error("We couldn't create your account. Check the email and password, then try again. If the problem continues, contact ProductPulse support.")
         if st.session_state.pending_confirmation_email:
             if st.button("Resend confirmation email", use_container_width=True, key="resend_confirmation"):
                 try:
