@@ -1,11 +1,11 @@
-# Privacy Policy — DRAFT TEMPLATE
+# Privacy Policy — PRE-LAUNCH DRAFT
 
 **Important:** This is a working template, not a final legal policy. Replace every bracketed field, verify every data practice against the deployed product and provider settings, and obtain appropriate legal review before accepting customers.
 
-**Effective date:** [MONTH DAY, YEAR]  
-**Business/operator:** [LEGAL BUSINESS NAME]  
-**Contact:** [PRIVACY / SUPPORT EMAIL]  
-**Business address:** [BUSINESS ADDRESS]
+**Effective date:** December 16, 2026  
+**Business/operator:** ProductPulse AI  
+**Contact:** productpulse27483@gmail.com  
+**Business address:** [BUSINESS ADDRESS — REQUIRED BEFORE PUBLIC LAUNCH]
 
 ## 1. Information this service handles
 
@@ -28,11 +28,11 @@ The service is designed to use third-party providers including Supabase (authent
 
 ## 4. Sharing and disclosure
 
-[LEGAL BUSINESS NAME] does not sell personal information. Information may be processed by the providers above to operate the service, or disclosed when legally required, to protect users or the service, or as part of a business transfer. Confirm this section with actual business practices and applicable law.
+ProductPulse AI does not sell personal information. Information may be processed by the providers above to operate the service, or disclosed when legally required, to protect users or the service, or as part of a business transfer. Confirm this section with actual business practices and applicable law.
 
 ## 5. Retention and deletion
 
-Research and account data are retained for [RETENTION PERIOD / CRITERIA]. To request access, correction, export, or deletion, contact [PRIVACY / SUPPORT EMAIL]. Describe how account deletion, backups, billing records, and legal retention requirements are handled before publishing this policy.
+Research and account data are retained for [RETENTION PERIOD / CRITERIA — confirm actual database, backup, and account-deletion behavior before launch]. To request access, correction, export, or deletion, contact productpulse27483@gmail.com. Describe how account deletion, backups, billing records, and legal retention requirements are handled before publishing this policy.
 
 ## 6. Security
 
@@ -40,7 +40,7 @@ Reasonable technical and organizational safeguards are used, including account a
 
 ## 7. Children and eligibility
 
-The service is intended for [MINIMUM USER AGE]. Specify the age requirement and process for handling information submitted by children, consistent with applicable law.
+The service is intended for [MINIMUM USER AGE — choose and enforce before launch]. Specify the age requirement and process for handling information submitted by children, consistent with applicable law.
 
 ## 8. Your choices and rights
 
@@ -48,8 +48,8 @@ Depending on your location, you may have rights to access, correct, export, or d
 
 ## 9. Changes and contact
 
-We may update this policy as the service changes. Material updates will be communicated through [NOTICE METHOD]. Questions can be sent to [PRIVACY / SUPPORT EMAIL].
+We may update this policy as the service changes. Material updates will be communicated through [NOTICE METHOD — choose before launch]. Questions can be sent to [PRIVACY / SUPPORT EMAIL].
 
 ---
 
-**Launch blocker:** Do not publish this template as a final policy until every bracketed item is completed and all provider/data-flow statements have been verified.
+**Pre-launch status:** This is not yet a final privacy policy. The business name and support email are filled in, but the business address, retention/deletion practices, minimum age, notice method, jurisdiction-specific rights, and actual provider settings still need confirmation and legal review. Keep live payments disabled until complete.
