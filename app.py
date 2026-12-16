@@ -84,21 +84,42 @@ except Exception:
     st.stop()
 
 # ---------- Authentication callbacks ----------
+# Token-hash links work across email apps and browser sessions: unlike PKCE
+# code exchange, verify_otp does not depend on a code verifier stored in the
+# original Streamlit session.
 auth_code = st.query_params.get("code")
-if auth_code and not st.session_state.auth_code_handled:
-    recovery_type = st.query_params.get("type") == "recovery"
+auth_token_hash = st.query_params.get("token_hash")
+auth_type = st.query_params.get("type", "")
+auth_error_code = st.query_params.get("error_code")
+auth_error_description = st.query_params.get("error_description")
+
+if auth_error_code:
+    st.session_state.auth_error = "This email link is invalid or expired. Request a fresh password reset email."
+    st.query_params.clear()
+elif (auth_token_hash or auth_code) and not st.session_state.auth_code_handled:
+    recovery_type = auth_type == "recovery"
     try:
-        try:
-            auth_result = supabase.auth.exchange_code_for_session({"auth_code": auth_code})
-        except Exception:
-            auth_result = supabase.auth.exchange_code_for_session(auth_code)
+        if auth_token_hash:
+            auth_result = supabase.auth.verify_otp({
+                "token_hash": auth_token_hash,
+                "type": auth_type or "recovery",
+            })
+        else:
+            try:
+                auth_result = supabase.auth.exchange_code_for_session({"auth_code": auth_code})
+            except Exception:
+                auth_result = supabase.auth.exchange_code_for_session(auth_code)
+        if not getattr(auth_result, "user", None):
+            raise ValueError("Supabase did not return an authenticated user.")
         st.session_state.user = auth_result.user
         st.session_state.auth_code_handled = True
         st.session_state.recovery_mode = recovery_type
+        st.session_state.auth_error = None
         st.query_params.clear()
         st.rerun()
     except Exception:
-        st.session_state.auth_error = "That email link could not be verified. Request a fresh link and open it in the same browser."
+        st.session_state.auth_error = "This email link could not be verified. It may be expired, already used, or the Supabase email template may still be using the old link format. Request a fresh link."
+        st.query_params.clear()
 
 def show_auth():
     st.markdown(
