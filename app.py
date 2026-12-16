@@ -380,6 +380,13 @@ def get_subscription():
 def premium_active(subscription):
     return bool(subscription and subscription.get("status") in ("active", "trialing"))
 
+def beta_features_enabled():
+    """Keep premium previews open during the explicitly configured public beta."""
+    return str(st.secrets.get("PUBLIC_BETA_MODE", "true")).lower() == "true"
+
+def premium_features_available(subscription=None):
+    return premium_active(subscription if subscription is not None else get_subscription()) or beta_features_enabled()
+
 def stripe_secret():
     return st.secrets.get("STRIPE_SECRET_KEY", "")
 
@@ -760,8 +767,12 @@ elif page == "Research":
         st.info("Not enough usable information to calculate an opportunity estimate yet. Add real cost inputs and competitor listings, and try the demand signal again.")
 
     # ---------- Export and save ----------
+    st.subheader("Organize this research")
+    research_group = st.text_input("Research group / tag (optional)", placeholder="e.g. Fitness, Home, Seasonal", key="research_group_tag")
+    research_notes = st.text_area("Your research notes (optional)", placeholder="Supplier follow-up, customer feedback, open questions…", key="research_notes_text", height=80)
     report_data = {
         "research_date": str(date.today()), "product": product,
+        "research_group": research_group.strip()[:60], "research_notes": research_notes.strip()[:1500],
         "selling_price": round(selling_price, 2), "product_cost": round(product_cost, 2),
         "shipping": round(shipping, 2), "fees": round(fees, 2),
         "advertising_per_sale": round(ad_cost, 2),
@@ -799,51 +810,64 @@ elif page == "Research":
     st.divider()
     st.markdown('<div class="pp-section-label">06 · GET A SECOND OPINION</div>', unsafe_allow_html=True)
     st.subheader("AI research review")
+    active_subscription = get_subscription()
+    ai_feature_access = premium_features_available(active_subscription)
     ai_key = st.secrets.get("OPENAI_API_KEY", "")
-    if not ai_key:
-        st.info("AI review is ready to enable. Add OPENAI_API_KEY to your Streamlit app secrets; no AI provider is called until you request a review.")
+    if not ai_feature_access:
+        st.markdown("**Premium feature · AI product assessment**")
+        st.write("Get a structured second opinion that weighs demand signals, competition, unit economics, strengths, weaknesses, and next steps together.")
+        st.button("Explore Premium", type="primary", use_container_width=True, on_click=navigate_to, args=("Plans & billing",), key="ai_upgrade_prompt")
+    elif not ai_key:
+        st.info("AI review is enabled for beta/Premium users once the app owner adds OPENAI_API_KEY to Streamlit secrets. The analysis below still shows the available data and its limitations.")
     else:
-        st.caption("An AI-generated second opinion based only on the figures and competitor notes in this report. It does not verify marketplace data or predict sales.")
-        if st.button("Generate AI research review", type="primary", use_container_width=True):
+        st.caption("AI synthesis uses only the figures and competitor observations supplied here. It does not verify listings, estimate sales volume, or predict outcomes.")
+        ai_state_key = "ai_review_" + quote_plus(product).replace("+", "_")[:70]
+        if st.button("Generate AI product assessment", type="primary", use_container_width=True, key="generate_ai_assessment"):
             try:
-                with st.spinner("Reviewing your product economics and research notes…"):
+                with st.spinner("Combining demand, competition, and profitability signals…"):
                     ai_client = OpenAI(api_key=ai_key)
                     ai_payload = {
-                        "report": report_data,
-                        "competitor_notes": [
-                            {
-                                "brand": str(row.get("brand", ""))[:100],
-                                "price": row.get("price"),
-                                "rating": row.get("rating"),
-                                "reviews": row.get("reviews"),
-                                "marketplace": str(row.get("marketplace", ""))[:40],
-                            }
-                            for row in saved_competitors[:12]
-                        ],
+                        "product": report_data,
+                        "competitor_data": {
+                            "source": "MANUALLY ENTERED BY USER; NOT INDEPENDENTLY VERIFIED",
+                            "sample_size": len(saved_competitors),
+                            "observations": [
+                                {"brand_or_seller": str(row.get("brand", ""))[:100], "price_usd": row.get("price"),
+                                 "rating_out_of_5": row.get("rating"), "review_count": row.get("reviews"),
+                                 "marketplace": str(row.get("marketplace", ""))[:40]}
+                                for row in saved_competitors[:12]
+                            ],
+                        },
+                        "demand_data": {
+                            "source": "GOOGLE TRENDS, IF PRESENT; RELATIVE SEARCH INTEREST, NOT SALES OR BUYER INTENT",
+                            "recent_interest_index": report_data.get("google_trends_interest"),
+                        },
+                        "economics_source": "CALCULATED FROM USER-ENTERED ASSUMPTIONS; NOT A VERIFIED QUOTE OR GUARANTEE",
                     }
                     ai_response = ai_client.chat.completions.create(
                         model=st.secrets.get("OPENAI_MODEL", "gpt-4o-mini"),
                         temperature=0.2,
-                        max_tokens=700,
+                        max_tokens=900,
                         messages=[
-                            {
-                                "role": "system",
-                                "content": (
-                                    "You are ProductPulse AI, a cautious ecommerce product-research analyst. "
-                                    "Use only the supplied user-entered notes and calculated estimates. "
-                                    "Never invent sales, demand, supplier, fee, or competitor facts. "
-                                    "Clearly label uncertainty. Give a concise review with headings: "
-                                    "What looks promising, Main risks, Numbers to double-check, "
-                                    "Next 3 actions. If evidence is missing, say so. Do not guarantee profit."
-                                ),
-                            },
+                            {"role": "system", "content": (
+                                "You are ProductPulse AI, a cautious ecommerce research analyst. Analyze demand, competition, "
+                                "and profitability together, not as isolated scores. Use only supplied values. Never invent sales, "
+                                "market size, growth, competitor facts, supplier quality, or fees. Explicitly distinguish manually "
+                                "entered competitor observations from Google Trends data and calculated estimates. Explain: "
+                                "1) Overall read, 2) Demand signal and evidence gaps, 3) Competition strengths/weaknesses, "
+                                "4) Profitability and break-even concerns, 5) Biggest risks, 6) Three next validation steps. "
+                                "Call out negative or incomplete economics. Do not treat review counts as sales. Do not guarantee results."
+                            )},
                             {"role": "user", "content": json.dumps(ai_payload, default=str)},
                         ],
                     )
-                    ai_text = ai_response.choices[0].message.content or "The AI review returned no text."
-                st.markdown(ai_text)
+                    ai_text = ai_response.choices[0].message.content or "The AI assessment returned no text."
+                    st.session_state[ai_state_key] = ai_text
             except Exception:
-                st.error("The AI review could not be generated. Check the OpenAI API key, account billing, and model setting in Streamlit secrets.")
+                st.error("The AI assessment could not be generated. Check the OpenAI API key, account billing, and model setting in Streamlit secrets.")
+        if st.session_state.get(ai_state_key):
+            st.markdown(st.session_state[ai_state_key])
+            report_data["ai_product_assessment"] = st.session_state[ai_state_key]
     report_frame = pd.DataFrame([{
         "Product": product, "Research Date": report_data["research_date"],
         "Selling Price ($)": report_data["selling_price"], "Product Cost ($)": report_data["product_cost"],
@@ -887,7 +911,7 @@ elif page == "Research":
         else:
             try:
                 save_report(product, report_data)
-                st.success("Your research report has been saved to your account.")
+                st.success("Your research report, including its tag, notes, and any generated AI assessment, has been saved to your account.")
                 st.rerun()
             except Exception:
                 st.error("Could not save the report. Check that the Supabase schema is applied and your account has insert permission.")
@@ -945,6 +969,10 @@ elif page == "Saved reports":
         elif report_sort == "Product A–Z":
             filtered_reports = sorted(filtered_reports, key=lambda item: str(item.get("product", "")).lower())
 
+        available_groups = sorted({str((item.get("report") or {}).get("research_group", "")).strip() for item in reports if str((item.get("report") or {}).get("research_group", "")).strip()})
+        selected_group = st.selectbox("Filter by research group", ["All groups"] + available_groups, key="saved_report_group_filter")
+        if selected_group != "All groups":
+            filtered_reports = [item for item in filtered_reports if str((item.get("report") or {}).get("research_group", "")).strip() == selected_group]
         st.caption(f"Showing {len(filtered_reports)} of {total_reports} saved reports.")
         if not filtered_reports:
             st.info("No saved reports match that search. Try a shorter product name.")
@@ -968,6 +996,13 @@ elif page == "Saved reports":
                     "Competitors entered",
                     str(report.get("competitors_entered", "—")),
                 )
+                if report.get("research_group"):
+                    st.caption("Group: " + str(report.get("research_group")))
+                if report.get("research_notes"):
+                    st.write("**Your notes:** " + str(report.get("research_notes")))
+                if report.get("ai_product_assessment"):
+                    with st.expander("Saved AI product assessment"):
+                        st.markdown(str(report.get("ai_product_assessment")))
                 st.caption("These are saved estimates based on the information entered at the time of research.")
                 st.json(report, expanded=False)
                 st.download_button(
@@ -983,8 +1018,11 @@ elif page == "Saved reports":
 # ---------- Product comparison ----------
 elif page == "Product comparison":
     st.title("Compare product ideas")
-    st.write("Compare up to 8 product candidates using your own supplier quotes, cost estimates, competitor observations, and demand research.")
-    st.caption("Your comparison is saved to your account and will be available when you sign in again.")
+    comparison_subscription = get_subscription()
+    comparison_premium = premium_features_available(comparison_subscription)
+    comparison_limit = 8 if comparison_premium else 2
+    st.write("Compare product candidates using supplier costs, competitor observations, demand signals, and estimated unit economics.")
+    st.caption("Free: compare up to 2 candidates. Premium: compare up to 8 candidates and compare saved research reports side by side.")
     candidates = load_comparison_candidates()
 
     with st.form("comparison_candidate_form", clear_on_submit=True):
@@ -1012,8 +1050,9 @@ elif page == "Product comparison":
             st.warning("Enter a product name.")
         elif candidate_price <= 0 or candidate_supplier <= 0:
             st.warning("Enter a selling price and supplier cost greater than zero.")
-        elif len(candidates) >= 8:
-            st.warning("You can compare up to 8 products at a time. Remove one to add another.")
+        elif len(candidates) >= comparison_limit:
+            st.warning(f"Your current plan allows {comparison_limit} comparison candidates. Premium unlocks up to 8 products at once.")
+            st.button("Explore Premium comparisons", type="primary", on_click=navigate_to, args=("Plans & billing",), key="comparison_upgrade_limit")
         elif any(x["name"].strip().lower() == candidate_name.strip().lower() for x in candidates):
             st.warning("That product is already in this comparison. Remove it first if you want to replace its figures.")
         else:
@@ -1104,10 +1143,55 @@ elif page == "Product comparison":
                 st.error("Could not clear your saved comparison.")
 
 
+    st.divider()
+    st.subheader("Compare saved research reports")
+    saved_for_comparison = load_reports()
+    latest_by_product = {}
+    for saved_item in saved_for_comparison:
+        saved_name = str(saved_item.get("product", "")).strip()
+        if saved_name and saved_name not in latest_by_product:
+            latest_by_product[saved_name] = saved_item.get("report", {}) or {}
+    saved_product_names = sorted(latest_by_product)
+    if not saved_product_names:
+        st.caption("Save research reports first; they will appear here for side-by-side comparison.")
+    else:
+        selected_count = min(comparison_limit, len(saved_product_names))
+        selected_saved_products = st.multiselect(
+            "Choose saved products to compare",
+            options=saved_product_names,
+            default=saved_product_names[:selected_count],
+            max_selections=comparison_limit,
+            key="saved_report_product_compare",
+        )
+        if len(selected_saved_products) >= 2:
+            saved_compare_rows = []
+            for saved_name in selected_saved_products:
+                saved_data = latest_by_product[saved_name]
+                saved_compare_rows.append({
+                    "Product": saved_name,
+                    "Trends interest (relative /100)": saved_data.get("google_trends_interest"),
+                    "Competitor listings entered": saved_data.get("competitors_entered", 0),
+                    "Average entered competitor price ($)": saved_data.get("average_entered_competitor_price"),
+                    "Estimated profit / sale ($)": saved_data.get("estimated_profit"),
+                    "Estimated margin (%)": saved_data.get("estimated_margin_percent"),
+                    "Opportunity heuristic (/100)": saved_data.get("experimental_opportunity_estimate"),
+                    "Research group": saved_data.get("research_group", ""),
+                })
+            saved_compare_df = pd.DataFrame(saved_compare_rows)
+            st.dataframe(saved_compare_df, use_container_width=True, hide_index=True)
+            st.download_button("Download saved-report comparison (CSV)", saved_compare_df.to_csv(index=False), file_name="ProductPulse_Saved_Research_Comparison.csv", mime="text/csv", use_container_width=True)
+            st.caption("Each row uses the latest saved report for that product. Google Trends is relative interest; competitor prices are manually entered; profitability and opportunity values are estimates. Missing values are not zero.")
+        elif len(saved_product_names) == 1:
+            st.info("Save at least one more distinct product report to compare saved research.")
+        if not comparison_premium:
+            st.caption("Premium unlocks saved-report comparisons for up to 8 products at once.")
+            st.button("Unlock Premium comparison", type="primary", on_click=navigate_to, args=("Plans & billing",), key="saved_compare_upgrade")
+
+
 # ---------- Plans and billing ----------
 elif page == "Plans & billing":
-    st.title("Plans & billing")
-    st.write("Free early access is open while we validate the product. Paid subscriptions are not currently available.")
+    st.markdown("<div class=\"pp-hero\"><div class=\"pp-eyebrow\">PRODUCTPULSE PREMIUM</div><h1>Turn product research into a clearer decision.</h1><p>Premium brings your demand, competition, and unit economics together—with AI analysis and a research library built for repeat decisions.</p></div>", unsafe_allow_html=True)
+    st.write("Free early access is open while we validate the product. Paid subscriptions are not currently available until billing, legal, and customer-support checks are complete.")
     subscription = get_subscription()
     paid = premium_active(subscription)
     monthly_price_id = st.secrets.get("STRIPE_PRICE_ID_MONTHLY", "")
@@ -1140,12 +1224,16 @@ elif page == "Plans & billing":
                 st.link_button("Continue to secure Stripe billing portal", st.session_state.checkout_url, use_container_width=True)
     else:
         st.info("You are currently on the Free plan.")
-        st.markdown("### Free early access")
-        st.markdown('<div class="pp-card"><div class="pp-step">EARLY ACCESS · FREE</div><h3>Explore ProductPulse</h3><p>Research workspace, competitor tracker, profit calculator, product comparisons, demand signals, downloads, and 2 saved reports each month.</p></div>', unsafe_allow_html=True)
+        st.markdown("### Choose your research workspace")
+        plan_free, plan_premium = st.columns(2)
+        with plan_free:
+            st.markdown('<div class="pp-card"><div class="pp-step">FREE · $0</div><h3>Start researching</h3><p>Core product research, cost calculator, manually entered competitor tracker, Google Trends signal when available, downloads, 2 saved reports/month, and comparisons for up to 2 products.</p></div>', unsafe_allow_html=True)
+        with plan_premium:
+            st.markdown('<div class="pp-card"><div class="pp-step">PREMIUM · PLANNED</div><h3>$9.99/month or $99/year</h3><p>Everything in Free, plus AI product assessments, up to 8 product comparisons, side-by-side saved-report comparisons, unlimited saved reports, and searchable/tagged research notes.</p></div>', unsafe_allow_html=True)
         st.caption("No card required. We're validating the workflow with early users before opening paid subscriptions.")
         beta_mode = str(st.secrets.get("PUBLIC_BETA_MODE", "true")).lower() == "true"
         if beta_mode:
-            st.info("Premium subscriptions are not open during the beta. Planned pricing is not a live offer and may change.")
+            st.info("Premium subscriptions are not open during the beta. Premium features are temporarily previewable to beta users; planned pricing is not a live offer and may change.")
         if not beta_mode and not stripe_ready:
             st.warning("Premium checkout remains locked until the Stripe webhook has been deployed and tested, the customer-facing legal pages are finalized, and a support email is configured.")
             st.caption("Only after those launch checks pass should the owner set STRIPE_BILLING_READY=true and LEGAL_PAGES_APPROVED=true in Streamlit secrets.")
@@ -1169,7 +1257,8 @@ elif page == "Plans & billing":
 
     st.divider()
     with st.expander("What is included in early access?"):
-        st.write("Early access includes the research workspace, manually entered competitor tracking, estimated unit economics, relative Google Trends signals when available, saved reports, and account-based product comparisons.")
+        st.write("Free includes the research workspace, manual competitor tracking, estimated unit economics, relative Google Trends signals when available, downloads, 2 saved reports per month, and comparisons for up to 2 candidates.")
+        st.write("Premium is planned to include AI analysis that explains strengths, weaknesses, and risks from the supplied data; up to 8 product comparisons; saved-report comparisons; unlimited saved reports; and tagged research notes.")
         st.write("ProductPulse does not verify marketplace sales or supplier claims. Paid plans will be considered after the core workflow, customer support, legal documents, and payment processing have been tested.")
     st.subheader("Billing security")
     st.caption("Payments are processed by Stripe Checkout. ProductPulse does not store card numbers. Subscription access is based on webhook-synchronized subscription status.")
