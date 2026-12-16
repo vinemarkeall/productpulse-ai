@@ -11,11 +11,11 @@ Do not position ProductPulse as a proven winning-product detector, automated Ama
 
 | Tier | Price | Includes |
 |---|---:|---|
-| Free | $0 | Core research workspace, profit calculator, marketplace search links, downloads, and 2 saved reports/month |
-| Premium monthly | $9.99/month | Everything in Free and unlimited saved reports |
+| Free | $0 | Research workspace, cost calculator, manual competitor tracker, relative Google Trends signal when available, downloads, 2 saved reports/month, and comparisons for up to 2 candidates |
+| Premium monthly | $9.99/month | Everything in Free, plus AI product assessments, up to 8 product comparisons, saved-report comparisons, unlimited saved reports, and tagged research notes |
 | Premium annual | $99/year | Same Premium access; equivalent to $8.25/month, about 17% below 12 monthly payments |
 
-These are test prices, not proven optimal prices. Keep the offer simple until customers repeatedly use the product. The current Premium feature set is intentionally narrow, so do not price it like an established intelligence suite.
+These are test prices, not proven optimal prices. Validate the value with active users before opening paid checkout. Premium's core promise is a more complete decision workflow: synthesize demand, competition, and unit economics; compare more ideas; and keep reusable research organized. AI recommendations must use only supplied data and state when evidence is missing.
 
 Stripe setup: create recurring Stripe prices that exactly match the displayed offer. Add IDs to STRIPE_PRICE_ID_MONTHLY and STRIPE_PRICE_ID_YEARLY. The displayed labels can be changed with PREMIUM_MONTHLY_DISPLAY and PREMIUM_YEARLY_DISPLAY. Keep Stripe in test mode until checkout, webhook, cancellation, and account entitlement tests pass. The app also requires STRIPE_BILLING_READY=true, LEGAL_PAGES_APPROVED=true, and SUPPORT_EMAIL to be set in Streamlit secrets before Premium checkout is shown. Keep both approval flags false until the webhook is deployed and tested, customer-facing legal pages are complete and reviewed, and support contact details are live.
 
@@ -116,7 +116,7 @@ For each beta user, record whether they:
 ### Pricing decision rules
 Keep $9.99/month and $99/year as hypotheses until tested. Interview at least 10 target users and observe actual usage from 20–30 beta users. Ask what job the tool helped them complete, what they currently use, and what would make them pay. Do not infer willingness to pay from compliments or survey answers alone. If users do not repeatedly save reports, improve the product's recurring value before discounting or buying ads.
 
-Premium currently adds unlimited saved reports and subscription self-management. That is a narrow paid benefit; do not market it as advanced marketplace intelligence. Before scaling paid acquisition, add and validate recurring-value features such as watchlists, side-by-side report comparisons, report history, or reliable permitted data integrations.
+Premium is designed around repeat decision-making: AI assessments that explain strengths, weaknesses, and risks; comparisons for up to 8 product candidates; comparisons of saved reports; unlimited saved reports; and tagged research notes. Do not market it as automated marketplace intelligence. AI must clearly label manual competitor observations, relative Trends data, and calculated estimates. Before scaling paid acquisition, validate that customers use these features repeatedly and consider adding watchlists, change history, and reliable permitted data integrations.
 
 ### Weekly founder dashboard
 Track counts and rates separately:
@@ -129,3 +129,45 @@ Track counts and rates separately:
 - Cancellations, refunds, and support issues.
 
 A useful early signal is not raw traffic; it is whether new users complete a report and return to use the workflow again.
+
+
+## First $1,000/month acquisition system
+
+At $9.99/month, 100 active monthly subscribers represent $999 in gross monthly recurring revenue before Stripe fees, refunds, taxes, and operating costs. This is a target, not a forecast. The first milestone is 10 paying users; then 25, 50, and 100.
+
+### Weekly operating rhythm (5–10 hours)
+
+- 2 hours: make one complete product teardown using a real product and show the demand, competition, and profit trade-offs.
+- 2 hours: publish and repurpose four short clips across TikTok, Reels, and Shorts.
+- 2 hours: personally invite and onboard 5–10 relevant beginner sellers; ask them to complete one report.
+- 1 hour: interview users and record objections, missing data, and feature requests.
+- 1–3 hours: fix the biggest activation or retention problem and review the funnel.
+
+### Funnel to measure
+
+1. Reach: short videos, search articles, helpful community answers, and direct outreach.
+2. Visit: send every CTA to the free workspace, not straight to checkout.
+3. Activate: get a new user to research one product, enter at least one competitor observation, complete costs, and save a report.
+4. Return: follow up after 3–7 days and help them compare a second idea or revisit assumptions.
+5. Upgrade: show Premium when a user hits the 2-report or 2-product comparison limit, or requests AI analysis / saved-report comparisons. Explain the benefit before presenting price.
+6. Retain: use feedback and saved research to improve the repeat workflow; make cancellation and support straightforward.
+
+### Content series that sells the workflow
+
+- "Would you sell this?" — one product, three competitor observations, realistic costs, and a cautious conclusion.
+- "The margin trap" — demonstrate how shipping, fees, ads, returns, and other costs change profit per order.
+- "Two products, one decision" — use the comparison table and explain why the highest score is not a guarantee.
+- "What the data cannot tell you" — teach why Trends is not sales volume and why manual competitor observations are not verified market-wide data.
+- "Product research in 60 seconds" — show the actual end-to-end workflow, including saving and organizing a report.
+
+Use one CTA per post: "Build your free ProductPulse report." Be transparent that the founder operates the product. Never fake results, customer quotes, sales volumes, or scarcity.
+
+### First 30 customer conversations
+
+- Start with 10 interviews before trying to sell. Ask how they currently research, what they distrust, and what they would need to see before buying inventory.
+- Invite 20–30 qualified testers to use the app on a real product idea. Track whether they finish and save a report.
+- Ask active users to test the new comparison and AI features. Do not ask for a positive review; ask what was useful, confusing, or missing.
+- Offer Premium access for feedback only with clear disclosure and no condition that feedback be positive.
+- Keep a simple spreadsheet of source, signup, first report, second visit, upgrade click, paid conversion, and cancellation.
+
+Do not spend on ads until organic users complete reports, return, and demonstrate willingness to pay. At this price point, paid acquisition can consume revenue quickly.
