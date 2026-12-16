@@ -363,7 +363,7 @@ def load_comparison_candidates():
     try:
         response = (
             supabase.table("product_comparison_candidates")
-            .select("id, name, selling_price, supplier_cost, shipping, fees, ads, competitor_price, demand_rating, competition_rating, created_at")
+            .select("id, name, selling_price, supplier_cost, shipping, fees, ads, returns_cost, other_costs, competitor_price, demand_rating, competition_rating, created_at")
             .eq("user_id", user_id)
             .order("created_at", desc=True)
             .limit(8)
@@ -1192,6 +1192,11 @@ elif page == "Product comparison":
         with a3:
             candidate_ads = st.number_input("Advertising per sale (USD)", min_value=0.0, value=0.0, step=1.0)
             candidate_comp_price = st.number_input("Average competitor price (optional, USD)", min_value=0.0, value=0.0, step=1.0)
+        cost4, cost5 = st.columns(2)
+        with cost4:
+            candidate_returns = st.number_input("Returns / damage allowance per sale (USD)", min_value=0.0, value=0.0, step=1.0)
+        with cost5:
+            candidate_other_costs = st.number_input("Other variable costs per sale (USD)", min_value=0.0, value=0.0, step=1.0)
         b1, b2 = st.columns(2)
         with b1:
             candidate_demand = st.slider("Your demand research rating", 0, 100, 50, 5, help="Your own assessment from keyword research, trend direction, reviews, and customer evidence. This is not measured sales.")
@@ -1218,6 +1223,8 @@ elif page == "Product comparison":
                     "shipping": float(candidate_shipping),
                     "fees": float(candidate_fees),
                     "ads": float(candidate_ads),
+                    "returns_cost": float(candidate_returns),
+                    "other_costs": float(candidate_other_costs),
                     "competitor_price": float(candidate_comp_price) if candidate_comp_price > 0 else None,
                     "demand_rating": int(candidate_demand),
                     "competition_rating": int(candidate_competition),
@@ -1233,7 +1240,8 @@ elif page == "Product comparison":
     else:
         comparison_rows = []
         for item in candidates:
-            total_cost = item["supplier_cost"] + item["shipping"] + item["fees"] + item["ads"]
+            total_cost = (item["supplier_cost"] + item["shipping"] + item["fees"] + item["ads"]
+                          + item["returns_cost"] + item["other_costs"])
             profit_each = item["selling_price"] - total_cost
             margin_each = profit_each / item["selling_price"] * 100 if item["selling_price"] else 0
             if item["competitor_price"] is None:
