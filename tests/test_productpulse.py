@@ -279,3 +279,11 @@ def test_ai_errors_give_safe_actionable_guidance_without_echoing_secrets():
     assert "no available API credit or billing capacity" in source
     assert "configured OpenAI model is unavailable" in source
     assert "Sensitive error details are not shown here" in source
+
+
+def test_saved_report_deletion_is_scoped_to_the_signed_in_user():
+    source = (ROOT / "app.py").read_text(encoding="utf-8")
+    assert "def delete_report(report_id):" in source
+    assert '.delete().eq("user_id", user_id).eq("id", report_id).execute()' in source
+    assert "I understand this permanently deletes this saved report" in source
+    assert '"Delete saved report"' in source
