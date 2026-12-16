@@ -70,3 +70,10 @@ def test_research_calculator_includes_realistic_variable_costs_and_target_margin
     for field in ("ad_cost", "returns_cost", "other_costs", "total_unit_cost", "target_price"):
         assert field in source
     assert '"target_selling_price": round(target_price, 2)' in source
+
+
+def test_auth_email_templates_use_one_time_token_hash_links():
+    confirmation = (ROOT / "supabase" / "templates" / "confirmation.html").read_text(encoding="utf-8")
+    recovery = (ROOT / "supabase" / "templates" / "recovery.html").read_text(encoding="utf-8")
+    assert "token_hash={{ .TokenHash }}&type=email" in confirmation
+    assert "token_hash={{ .TokenHash }}&type=recovery" in recovery
