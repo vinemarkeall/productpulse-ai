@@ -1,3 +1,4 @@
+import base64
 import json
 from datetime import date
 from pathlib import Path
@@ -53,7 +54,19 @@ for key, default in {
 # ---------- Supabase connection ----------
 try:
     if st.session_state.get("supabase_client") is None:
-        st.session_state.supabase_client = create_client(st.secrets["SUPABASE_URL"], st.secrets["SUPABASE_KEY"])
+        supabase_key = st.secrets["SUPABASE_KEY"]
+        if supabase_key.startswith("eyJ"):
+            try:
+                payload_part = supabase_key.split(".")[1]
+                payload_part += "=" * (-len(payload_part) % 4)
+                key_payload = json.loads(base64.urlsafe_b64decode(payload_part.encode("utf-8")))
+                if key_payload.get("role") == "service_role":
+                    raise ValueError("Use the Supabase anon/publishable key in Streamlit, never the service-role key.")
+            except ValueError:
+                raise
+            except Exception:
+                pass
+        st.session_state.supabase_client = create_client(st.secrets["SUPABASE_URL"], supabase_key)
     supabase = st.session_state.supabase_client
 except Exception:
     st.markdown(
