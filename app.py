@@ -359,6 +359,10 @@ def save_report(product_name, report_data):
         "user_id": user_id, "product": product_name, "report": report_data,
     }).execute()
 
+def delete_report(report_id):
+    """Delete only a report owned by the currently signed-in account."""
+    supabase.table("research_reports").delete().eq("user_id", user_id).eq("id", report_id).execute()
+
 def load_comparison_candidates():
     try:
         response = (
@@ -1180,6 +1184,21 @@ elif page == "Saved reports":
                     key=f"saved_report_download_{index}_{item.get('id', index)}",
                     use_container_width=True,
                 )
+                confirm_delete_report = st.checkbox(
+                    "I understand this permanently deletes this saved report",
+                    key=f"confirm_delete_report_{item.get('id', index)}",
+                )
+                if confirm_delete_report and st.button(
+                    "Delete saved report",
+                    type="secondary",
+                    key=f"delete_saved_report_{item.get('id', index)}",
+                ):
+                    try:
+                        delete_report(item["id"])
+                        st.success("Saved report deleted.")
+                        st.rerun()
+                    except Exception:
+                        st.error("Could not delete this report. Check your account permissions and try again.")
 
 
 # ---------- Product comparison ----------
