@@ -746,21 +746,84 @@ elif page == "Research":
 
 # ---------- Saved reports ----------
 elif page == "Saved reports":
-    st.title("Saved research")
-    st.write("Review reports you've saved to your account.")
+    st.title("Your research library")
+    st.write("Find, review, and export the product research you've saved.")
     reports = load_reports()
     if not reports:
-        st.info("You haven't saved any reports yet. Start a product research session and save your first report.")
+        st.info("Your library is empty. Start a research session and save your first product report here.")
         st.button("Start researching", type="primary", on_click=navigate_to, args=("Research",))
     else:
-        st.metric("Saved reports", len(reports))
-        for index, item in enumerate(reports):
-            created = str(item.get("created_at", ""))[:10]
-            label = f"{item.get('product', 'Product')} · {created or 'Saved report'}"
-            with st.expander(label):
-                report = item.get("report", {}) or {}
-                st.json(report)
-                st.download_button("Download this report as JSON", json.dumps(report, indent=2), file_name=f"ProductPulse_saved_report_{index + 1}.json", mime="application/json", key=f"saved_report_{index}")
+        report_products = sorted({
+            str(item.get("product", "")).strip()
+            for item in reports if item.get("product")
+        })
+        total_reports = len(reports)
+        total_products = len(report_products)
+        newest_date = str(reports[0].get("created_at", ""))[:10] if reports else "—"
+        m1, m2, m3 = st.columns(3)
+        m1.metric("Reports in library", total_reports)
+        m2.metric("Products researched", total_products)
+        m3.metric("Most recent report", newest_date or "—")
+
+        st.divider()
+        search_col, sort_col = st.columns([2, 1])
+        with search_col:
+            report_search = st.text_input(
+                "Search your reports",
+                placeholder="Search by product name…",
+                label_visibility="collapsed",
+                key="saved_report_search",
+            )
+        with sort_col:
+            report_sort = st.selectbox(
+                "Sort reports",
+                ["Newest first", "Oldest first", "Product A–Z"],
+                label_visibility="collapsed",
+                key="saved_report_sort",
+            )
+
+        filtered_reports = [
+            item for item in reports
+            if report_search.strip().lower() in str(item.get("product", "")).lower()
+        ]
+        if report_sort == "Oldest first":
+            filtered_reports = list(reversed(filtered_reports))
+        elif report_sort == "Product A–Z":
+            filtered_reports = sorted(filtered_reports, key=lambda item: str(item.get("product", "")).lower())
+
+        st.caption(f"Showing {len(filtered_reports)} of {total_reports} saved reports.")
+        if not filtered_reports:
+            st.info("No saved reports match that search. Try a shorter product name.")
+        for index, item in enumerate(filtered_reports):
+            report = item.get("report", {}) or {}
+            product_label = str(item.get("product") or report.get("product") or "Untitled product")
+            created = str(item.get("created_at", ""))[:10] or str(report.get("research_date", "Date unavailable"))
+            profit_value = report.get("estimated_profit")
+            margin_value = report.get("estimated_margin_percent")
+            with st.expander(f"{product_label}  ·  {created}", expanded=False):
+                metric_cols = st.columns(3)
+                metric_cols[0].metric(
+                    "Estimated profit / sale",
+                    f"${float(profit_value):,.2f}" if isinstance(profit_value, (int, float)) else "—",
+                )
+                metric_cols[1].metric(
+                    "Estimated margin",
+                    f"{float(margin_value):.1f}%" if isinstance(margin_value, (int, float)) else "—",
+                )
+                metric_cols[2].metric(
+                    "Competitors entered",
+                    str(report.get("competitors_entered", "—")),
+                )
+                st.caption("These are saved estimates based on the information entered at the time of research.")
+                st.json(report, expanded=False)
+                st.download_button(
+                    "Download report (JSON)",
+                    json.dumps(report, indent=2),
+                    file_name=f"ProductPulse_{quote_plus(product_label).replace('+', '_')[:50] or 'report'}.json",
+                    mime="application/json",
+                    key=f"saved_report_download_{index}_{item.get('id', index)}",
+                    use_container_width=True,
+                )
 
 # ---------- Plans and billing ----------
 elif page == "Plans & billing":
