@@ -1065,10 +1065,10 @@ elif page == "Plans & billing":
         beta_mode = str(st.secrets.get("PUBLIC_BETA_MODE", "true")).lower() == "true"
         if beta_mode:
             st.info("Premium subscriptions are not open during the beta. Planned pricing is not a live offer and may change.")
-        elif not stripe_ready:
+        if not beta_mode and not stripe_ready:
             st.warning("Premium checkout remains locked until the Stripe webhook has been deployed and tested, the customer-facing legal pages are finalized, and a support email is configured.")
             st.caption("Only after those launch checks pass should the owner set STRIPE_BILLING_READY=true and LEGAL_PAGES_APPROVED=true in Streamlit secrets.")
-        else:
+        if not beta_mode and stripe_ready:
             if monthly_price_id and st.button("Choose monthly Premium", type="primary", use_container_width=True):
                 try:
                     st.session_state.checkout_url = create_checkout(monthly_price_id)
@@ -1083,7 +1083,7 @@ elif page == "Plans & billing":
                 st.link_button("Continue to secure Stripe checkout", st.session_state.checkout_url, use_container_width=True)
         if st.query_params.get("checkout") == "success":
             st.info("Stripe sent you back to ProductPulse. Your Premium status will appear after the signed webhook confirms your subscription. Refresh this page in a moment.")
-        elif st.query_params.get("checkout") == "cancelled":
+        if st.query_params.get("checkout") == "cancelled":
             st.caption("Checkout was cancelled. You have not been charged.")
 
     st.divider()
