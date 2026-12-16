@@ -36,6 +36,23 @@ create table if not exists public.subscriptions (
   updated_at timestamptz not null default now()
 );
 
+-- Bring older installations forward without dropping customer records.
+alter table public.competitors
+  add column if not exists user_id uuid references auth.users(id) on delete cascade,
+  add column if not exists product text,
+  add column if not exists brand text,
+  add column if not exists price numeric(12,2),
+  add column if not exists rating numeric(3,2) default 0,
+  add column if not exists reviews integer default 0,
+  add column if not exists marketplace text default 'Other',
+  add column if not exists created_at timestamptz default now();
+
+alter table public.research_reports
+  add column if not exists user_id uuid references auth.users(id) on delete cascade,
+  add column if not exists product text,
+  add column if not exists report jsonb default '{}'::jsonb,
+  add column if not exists created_at timestamptz default now();
+
 create index if not exists competitors_user_product_created_idx
   on public.competitors(user_id, product, created_at desc);
 create index if not exists reports_user_created_idx
