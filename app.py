@@ -807,6 +807,43 @@ elif page == "Research":
             )
         ),
     }
+    # A transparent, deterministic synthesis is available even when the optional AI key is not configured.
+    demand_read = (
+        f"Google Trends recent relative-interest index: {trends_score}/100. This is search interest, not sales volume."
+        if not trend_series.empty else
+        "No usable Google Trends result was returned; demand remains unverified."
+    )
+    if len(competitors) >= 3 and avg_price is not None:
+        competition_read = f"{len(competitors)} manually entered competitor observations; average entered price ${avg_price:,.2f}. This is only the user's sample, not the full marketplace."
+    elif len(competitors) > 0 and avg_price is not None:
+        competition_read = f"Only {len(competitors)} manually entered competitor observation(s); average entered price ${avg_price:,.2f}. The sample is too small to characterize the market."
+    else:
+        competition_read = "No competitor listings have been entered; competition is not yet assessed from listing observations."
+    if calculator_ready:
+        if profit < 0:
+            profit_read = f"Estimated loss of ${abs(profit):,.2f} per sale at the entered assumptions; revise pricing or costs before proceeding."
+        elif margin < 20:
+            profit_read = f"Positive estimated contribution of ${profit:,.2f} per sale, but the {margin:.1f}% margin is relatively thin and may not absorb omitted costs."
+        else:
+            profit_read = f"Estimated contribution of ${profit:,.2f} per sale and {margin:.1f}% margin based on the entered cost assumptions; verify every fee and return allowance."
+    else:
+        profit_read = "Profitability cannot be assessed until both selling price and supplier cost are entered."
+    st.subheader("Combined preliminary assessment")
+    assessment_cols = st.columns(3)
+    assessment_cols[0].markdown("**Demand**")
+    assessment_cols[0].write(demand_read)
+    assessment_cols[1].markdown("**Competition**")
+    assessment_cols[1].write(competition_read)
+    assessment_cols[2].markdown("**Profitability**")
+    assessment_cols[2].write(profit_read)
+    st.caption("This is a transparent rules-based summary of the available inputs. It does not establish market demand, verified competitor pricing, or guaranteed profit.")
+    report_data["combined_preliminary_assessment"] = {
+        "demand": demand_read,
+        "competition": competition_read,
+        "profitability": profit_read,
+        "source_note": "Trends is relative search interest; competitor observations are user-entered; unit economics are calculated estimates.",
+    }
+
     st.divider()
     st.markdown('<div class="pp-section-label">06 · GET A SECOND OPINION</div>', unsafe_allow_html=True)
     st.subheader("AI research review")
