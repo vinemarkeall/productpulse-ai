@@ -1062,24 +1062,25 @@ elif page == "Plans & billing":
         st.markdown("### Free early access")
         st.markdown('<div class="pp-card"><div class="pp-step">EARLY ACCESS · FREE</div><h3>Explore ProductPulse</h3><p>Research workspace, competitor tracker, profit calculator, product comparisons, demand signals, downloads, and 2 saved reports each month.</p></div>', unsafe_allow_html=True)
         st.caption("No card required. We're validating the workflow with early users before opening paid subscriptions.")
-        if str(st.secrets.get("PUBLIC_BETA_MODE", "true")).lower() == "true":
+        beta_mode = str(st.secrets.get("PUBLIC_BETA_MODE", "true")).lower() == "true"
+        if beta_mode:
             st.info("Premium subscriptions are not open during the beta. Planned pricing is not a live offer and may change.")
         elif not stripe_ready:
             st.warning("Premium checkout remains locked until the Stripe webhook has been deployed and tested, the customer-facing legal pages are finalized, and a support email is configured.")
             st.caption("Only after those launch checks pass should the owner set STRIPE_BILLING_READY=true and LEGAL_PAGES_APPROVED=true in Streamlit secrets.")
-            else:
-                if monthly_price_id and st.button("Choose monthly Premium", type="primary", use_container_width=True):
-                    try:
-                        st.session_state.checkout_url = create_checkout(monthly_price_id)
-                    except Exception as exc:
-                        st.error(f"Checkout could not be created: {exc}")
-                if annual_price_id and st.button("Choose annual Premium", use_container_width=True):
-                    try:
-                        st.session_state.checkout_url = create_checkout(annual_price_id)
-                    except Exception as exc:
-                        st.error(f"Checkout could not be created: {exc}")
-                if st.session_state.checkout_url:
-                    st.link_button("Continue to secure Stripe checkout", st.session_state.checkout_url, use_container_width=True)
+        else:
+            if monthly_price_id and st.button("Choose monthly Premium", type="primary", use_container_width=True):
+                try:
+                    st.session_state.checkout_url = create_checkout(monthly_price_id)
+                except Exception as exc:
+                    st.error(f"Checkout could not be created: {exc}")
+            if annual_price_id and st.button("Choose annual Premium", use_container_width=True):
+                try:
+                    st.session_state.checkout_url = create_checkout(annual_price_id)
+                except Exception as exc:
+                    st.error(f"Checkout could not be created: {exc}")
+            if st.session_state.checkout_url:
+                st.link_button("Continue to secure Stripe checkout", st.session_state.checkout_url, use_container_width=True)
         if st.query_params.get("checkout") == "success":
             st.info("Stripe sent you back to ProductPulse. Your Premium status will appear after the signed webhook confirms your subscription. Refresh this page in a moment.")
         elif st.query_params.get("checkout") == "cancelled":
