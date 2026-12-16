@@ -25,13 +25,15 @@ You are responsible for maintaining the security of your account and for activit
 
 ## 5. Free and paid plans
 
-The Free plan currently includes up to two saved research reports per calendar month. Premium currently includes unlimited saved reports and subscription self-management. Features and limits may change with reasonable notice.
+The Free plan is designed to include up to two saved research reports per calendar month and comparisons for up to two product candidates. Premium is planned to include unlimited saved reports, saved product comparisons, a product watchlist, searchable research history, deeper AI product assessments, and comparisons for up to eight product candidates. Premium subscriptions are not available during the current free beta.
 
-If paid subscriptions are enabled, the price, billing interval, applicable taxes, and renewal terms will be shown at checkout before payment. Subscriptions renew automatically unless cancelled through the Stripe billing portal before the next renewal date. Cancellation takes effect according to the billing period and options shown in the Stripe billing portal. The customer retains Premium access through the paid period unless the checkout or applicable law states otherwise. Publish a clear refund policy here before accepting live payments: No refunds are provided after a subscription payment, except where required by applicable law. You may cancel at any time through the Stripe billing portal; cancellation stops the next renewal. Your paid access continues through the current billing period unless applicable law or the billing provider requires otherwise..
+If paid subscriptions are enabled, the exact price, billing interval, applicable taxes, renewal terms, and cancellation terms will be shown before purchase. Subscriptions are expected to renew automatically unless cancelled through the Stripe billing portal before the next renewal date. The intended cancellation behavior is access through the end of the paid period, but the final behavior must match the Stripe configuration and applicable law.
 
 ## 6. Payments and refunds
 
-Payments are processed by Stripe. ProductPulse does not store full payment-card numbers. The operator's support contact is productpulse27483@gmail.com. No refunds are provided after a subscription payment except where required by applicable law; cancellation stops the next renewal. Any applicable taxes will be presented before payment where required. Tax registrations and collection settings have not yet been confirmed, so this draft does not represent that ProductPulse currently collects sales tax, VAT, or GST. Confirm tax obligations, seller disclosures, accepted payment methods, refund/chargeback handling, and all mandatory consumer disclosures before enabling live payments.
+Payments, if enabled, will be processed by Stripe. ProductPulse does not intentionally store full payment-card numbers. The operator's support contact is productpulse27483@gmail.com.
+
+**Refund policy — owner decision required:** [Choose and publish the refund policy before enabling live payments.] Explain how cancellation, failed payments, chargebacks, and any applicable statutory refund rights will be handled. Any applicable taxes must be presented before payment where required. Tax registrations and collection settings have not yet been confirmed, so this draft does not represent that ProductPulse currently collects sales tax, VAT, or GST. Confirm tax obligations, seller disclosures, accepted payment methods, refund/chargeback handling, and all mandatory consumer disclosures before enabling live payments.
 
 ## 7. Third-party services
 
