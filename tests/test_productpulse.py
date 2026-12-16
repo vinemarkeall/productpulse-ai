@@ -1,10 +1,12 @@
 from pathlib import Path
+import sys
 
 import pytest
 
-from productpulse_logic import calculate_unit_economics
-
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+from productpulse_logic import calculate_unit_economics
 
 
 def test_streamlit_app_compiles():
