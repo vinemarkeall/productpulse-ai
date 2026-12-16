@@ -21,6 +21,9 @@ def test_customer_tables_have_row_level_security():
     assert "auth.uid()" in sql
     assert "alter column user_id set not null" in sql.lower()
     assert "Users can read their own reports" in sql
+    assert "revoke all on table public.subscriptions from authenticated" in sql.lower()
+    assert "grant select on public.subscriptions to authenticated" in sql.lower()
+    assert "revoke all on table public.competitors, public.research_reports, public.subscriptions from anon" in sql.lower()
 
 
 def test_subscription_webhook_verifies_stripe_signature():
