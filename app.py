@@ -1039,6 +1039,7 @@ elif page == "Plans & billing":
         and str(st.secrets.get("STRIPE_BILLING_READY", "false")).lower() == "true"
         and str(st.secrets.get("LEGAL_PAGES_APPROVED", "false")).lower() == "true"
         and st.secrets.get("SUPPORT_EMAIL", "").strip()
+        and str(st.secrets.get("PUBLIC_BETA_MODE", "true")).lower() != "true"
     )
 
     if paid:
@@ -1058,17 +1059,14 @@ elif page == "Plans & billing":
                 st.link_button("Continue to secure Stripe billing portal", st.session_state.checkout_url, use_container_width=True)
     else:
         st.info("You are currently on the Free plan.")
-        st.markdown("### Choose your plan")
-        free_col, premium_col = st.columns(2)
-        with free_col:
-            st.markdown('<div class="pp-card"><div class="pp-step">FREE · $0 FOREVER</div><h3>Explore ProductPulse</h3><p>Research workspace, competitor tracker, profit calculator, Google Trends signals, downloads, and 2 saved reports each month.</p></div>', unsafe_allow_html=True)
-            st.caption("Best for trying the workflow. No card required.")
-        with premium_col:
-            st.markdown(f'<div class="pp-card"><div class="pp-step">PREMIUM · LAUNCH PRICING</div><h3>{monthly_display}</h3><p>Everything in Free, plus unlimited saved reports and subscription self-management. Annual option: {annual_display}.</p></div>', unsafe_allow_html=True)
-            st.caption("Designed for sellers who research products every week. Cancel through the billing portal.")
-            if not stripe_ready:
-                st.warning("Premium checkout is intentionally locked until billing has been tested, the customer-facing legal pages are finalized, and a support email is configured.")
-                st.caption("After the Stripe webhook is deployed and tested in Stripe test mode, set STRIPE_BILLING_READY=true and LEGAL_PAGES_APPROVED=true in Streamlit secrets. Keep these false until every launch check is complete.")
+        st.markdown("### Free early access")
+        st.markdown('<div class="pp-card"><div class="pp-step">EARLY ACCESS · FREE</div><h3>Explore ProductPulse</h3><p>Research workspace, competitor tracker, profit calculator, product comparisons, demand signals, downloads, and 2 saved reports each month.</p></div>', unsafe_allow_html=True)
+        st.caption("No card required. We're validating the workflow with early users before opening paid subscriptions.")
+        if str(st.secrets.get("PUBLIC_BETA_MODE", "true")).lower() == "true":
+            st.info("Premium subscriptions are not open during the beta. Planned pricing is not a live offer and may change.")
+        elif not stripe_ready:
+            st.warning("Premium checkout remains locked until the Stripe webhook has been deployed and tested, the customer-facing legal pages are finalized, and a support email is configured.")
+            st.caption("Only after those launch checks pass should the owner set STRIPE_BILLING_READY=true and LEGAL_PAGES_APPROVED=true in Streamlit secrets.")
             else:
                 if monthly_price_id and st.button("Choose monthly Premium", type="primary", use_container_width=True):
                     try:
