@@ -25,9 +25,9 @@ You are responsible for maintaining the security of your account and for activit
 
 ## 5. Free and paid plans
 
-The Free plan currently includes up to five saved research reports per calendar month. Premium is intended to include unlimited saved reports. Features and limits may change with reasonable notice.
+The Free plan currently includes up to two saved research reports per calendar month. Premium currently includes unlimited saved reports and subscription self-management. Features and limits may change with reasonable notice.
 
-If paid subscriptions are enabled, the price, billing interval, applicable taxes, and renewal terms will be shown at checkout before payment. Subscriptions renew automatically unless cancelled through the Stripe billing portal before the next renewal date. Specify the actual cancellation timing and any refund exceptions here: [CANCELLATION AND REFUND POLICY].
+If paid subscriptions are enabled, the price, billing interval, applicable taxes, and renewal terms will be shown at checkout before payment. Subscriptions renew automatically unless cancelled through the Stripe billing portal before the next renewal date. Cancellation takes effect according to the billing period and options shown in the Stripe billing portal. The customer retains Premium access through the paid period unless the checkout or applicable law states otherwise. Publish a clear refund policy here before accepting live payments: [REFUND POLICY].
 
 ## 6. Payments and refunds
 
