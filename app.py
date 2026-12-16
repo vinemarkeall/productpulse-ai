@@ -1,5 +1,7 @@
 import base64
 import json
+from io import BytesIO
+from xml.sax.saxutils import escape
 from datetime import date
 from pathlib import Path
 from urllib.parse import quote_plus
@@ -9,6 +11,11 @@ import streamlit as st
 from pytrends.request import TrendReq
 from supabase import create_client
 import stripe
+from reportlab.lib import colors
+from reportlab.lib.pagesizes import letter
+from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+from reportlab.lib.units import inch
+from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
 
 APP_URL = st.secrets.get("APP_URL", "https://frvq8wzls62ycycdmnwc3t.streamlit.app")
 APP_NAME = "ProductPulse AI"
@@ -278,6 +285,85 @@ def create_billing_portal(customer_id):
         api_key=stripe_secret(), customer=customer_id, return_url=APP_URL
     ).url
 
+
+def build_pdf_report(report_data):
+    buffer = BytesIO()
+    document = SimpleDocTemplate(
+        buffer, pagesize=letter, rightMargin=48, leftMargin=48,
+        topMargin=48, bottomMargin=48,
+    )
+    styles = getSampleStyleSheet()
+    title_style = ParagraphStyle(
+        "ProductPulseTitle", parent=styles["Title"], fontName="Helvetica-Bold",
+        fontSize=23, leading=28, textColor=colors.HexColor("#183153"),
+        alignment=0, spaceAfter=8,
+    )
+    subtitle_style = ParagraphStyle(
+        "ProductPulseSubtitle", parent=styles["Normal"], fontSize=10,
+        leading=15, textColor=colors.HexColor("#64748b"), spaceAfter=18,
+    )
+    body_style = ParagraphStyle(
+        "ProductPulseBody", parent=styles["BodyText"], fontSize=9,
+        leading=13, textColor=colors.HexColor("#334155"),
+    )
+    story = [
+        Paragraph("ProductPulse AI", title_style),
+        Paragraph(
+            "Product research report · " + escape(str(report_data.get("research_date", ""))),
+            subtitle_style,
+        ),
+        Paragraph("Product: " + escape(str(report_data.get("product", ""))), body_style),
+        Spacer(1, 12),
+    ]
+    rows = [
+        ["RESEARCH METRIC", "RESULT"],
+        ["Selling price", "$" + f'{report_data.get("selling_price", 0):,.2f}'],
+        ["Product / supplier cost", "$" + f'{report_data.get("product_cost", 0):,.2f}'],
+        ["Shipping / fulfillment", "$" + f'{report_data.get("shipping", 0):,.2f}'],
+        ["Marketplace / payment fees", "$" + f'{report_data.get("fees", 0):,.2f}'],
+        ["Estimated profit per sale", "$" + f'{report_data.get("estimated_profit", 0):,.2f}'],
+        ["Estimated profit margin", f'{report_data.get("estimated_margin_percent", 0):.1f}%'],
+        ["Competitor listings entered", str(report_data.get("competitors_entered", 0))],
+        ["Average entered competitor price", (
+            "Not available" if report_data.get("average_entered_competitor_price") is None
+            else "$" + f'{report_data.get("average_entered_competitor_price", 0):,.2f}'
+        )],
+        ["Google Trends relative interest", f'{report_data.get("google_trends_interest", 0)}/100'],
+        ["Experimental opportunity estimate", f'{report_data.get("experimental_opportunity_estimate", 0)}/100'],
+    ]
+    table = Table(rows, colWidths=[3.55 * inch, 2.45 * inch], repeatRows=1)
+    table.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#183153")),
+        ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+        ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
+        ("FONTNAME", (0, 1), (-1, -1), "Helvetica"),
+        ("FONTSIZE", (0, 0), (-1, -1), 9),
+        ("TEXTCOLOR", (0, 1), (-1, -1), colors.HexColor("#26364b")),
+        ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.HexColor("#f1f5f9")]),
+        ("GRID", (0, 0), (-1, -1), 0.35, colors.HexColor("#dbe3ed")),
+        ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+        ("LEFTPADDING", (0, 0), (-1, -1), 9),
+        ("RIGHTPADDING", (0, 0), (-1, -1), 9),
+        ("TOPPADDING", (0, 0), (-1, -1), 8),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 8),
+    ]))
+    story.extend([
+        table,
+        Spacer(1, 18),
+        Paragraph("<b>Important context</b>", styles["Heading3"]),
+        Paragraph(escape(str(report_data.get("data_status", ""))), body_style),
+        Spacer(1, 8),
+        Paragraph(
+            "This report contains user-entered competitor information and estimates. "
+            "Google Trends is relative search interest, not sales volume. Verify suppliers, "
+            "fees, demand, marketplace policies, and all business costs independently. "
+            "No sales or profit outcome is guaranteed.",
+            body_style,
+        ),
+    ])
+    document.build(story)
+    return buffer.getvalue()
+
 @st.cache_data(ttl=1800, show_spinner=False)
 def get_trends(keyword):
     trends = TrendReq(hl="en-US", tz=300, timeout=(8, 15), retries=1, backoff_factor=0.2)
@@ -486,10 +572,12 @@ elif page == "Research":
     st.subheader("Your research report")
     st.dataframe(report_frame, use_container_width=True, hide_index=True)
     safe_filename = quote_plus(product).replace("+", "_")[:60] or "product"
-    d1, d2 = st.columns(2)
+    d1, d2, d3 = st.columns(3)
     with d1:
-        st.download_button("Download CSV report", report_frame.to_csv(index=False), file_name=f"ProductPulse_{safe_filename}_Report.csv", mime="text/csv", use_container_width=True)
+        st.download_button("Download PDF report", build_pdf_report(report_data), file_name=f"ProductPulse_{safe_filename}_Report.pdf", mime="application/pdf", use_container_width=True)
     with d2:
+        st.download_button("Download CSV report", report_frame.to_csv(index=False), file_name=f"ProductPulse_{safe_filename}_Report.csv", mime="text/csv", use_container_width=True)
+    with d3:
         st.download_button("Download JSON report", json.dumps(report_data, indent=2), file_name=f"ProductPulse_{safe_filename}_Report.json", mime="application/json", use_container_width=True)
     active_subscription = get_subscription()
     paid_member = premium_active(active_subscription)
