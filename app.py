@@ -629,6 +629,8 @@ elif page == "Plans & billing":
     paid = premium_active(subscription)
     monthly_price_id = st.secrets.get("STRIPE_PRICE_ID_MONTHLY", "")
     annual_price_id = st.secrets.get("STRIPE_PRICE_ID_YEARLY", "")
+    monthly_display = st.secrets.get("PREMIUM_MONTHLY_DISPLAY", "$9.99/month")
+    annual_display = st.secrets.get("PREMIUM_YEARLY_DISPLAY", "$99/year")
     stripe_ready = bool(stripe_secret() and (monthly_price_id or annual_price_id))
 
     if paid:
@@ -651,10 +653,11 @@ elif page == "Plans & billing":
         st.markdown("### Choose your plan")
         free_col, premium_col = st.columns(2)
         with free_col:
-            st.markdown('<div class="pp-card"><div class="pp-step">FREE · STARTER</div><h3>Explore ProductPulse</h3><p>Product research workspace, competitor tracking, profit estimates, Google Trends signals, and up to 5 saved reports per month.</p></div>', unsafe_allow_html=True)
-            st.caption("No payment required.")
+            st.markdown('<div class="pp-card"><div class="pp-step">FREE · $0 FOREVER</div><h3>Explore ProductPulse</h3><p>Research workspace, competitor tracker, profit calculator, Google Trends signals, downloads, and 5 saved reports each month.</p></div>', unsafe_allow_html=True)
+            st.caption("Best for trying the workflow. No card required.")
         with premium_col:
-            st.markdown('<div class="pp-card"><div class="pp-step">PREMIUM · SUBSCRIPTION</div><h3>Keep your research organized</h3><p>Everything in Free, plus unlimited saved reports and self-service subscription management.</p></div>', unsafe_allow_html=True)
+            st.markdown(f'<div class="pp-card"><div class="pp-step">PREMIUM · LAUNCH PRICING</div><h3>{monthly_display}</h3><p>Everything in Free, plus unlimited saved reports and subscription self-management. Annual option: {annual_display}.</p></div>', unsafe_allow_html=True)
+            st.caption("Designed for sellers who research products every week. Cancel through the billing portal.")
             if not stripe_ready:
                 st.warning("Premium checkout is not active yet. The app owner must add Stripe test-mode secrets and configure the Supabase webhook.")
             else:
@@ -676,6 +679,9 @@ elif page == "Plans & billing":
             st.caption("Checkout was cancelled. You have not been charged.")
 
     st.divider()
+    with st.expander("Why start at this price?"):
+        st.write("ProductPulse is an early-stage research and planning workspace. The launch price is intentionally below established suites that advertise deeper sales estimates, keyword databases, and ad intelligence. ProductPulse currently focuses on organizing your research and estimating unit economics; it does not claim verified sales volume or guaranteed winning products.")
+        st.write("The displayed prices must match the recurring prices attached to STRIPE_PRICE_ID_MONTHLY and STRIPE_PRICE_ID_YEARLY in Stripe. Set PREMIUM_MONTHLY_DISPLAY and PREMIUM_YEARLY_DISPLAY in Streamlit Secrets if you change the offer.")
     st.subheader("Billing security")
     st.caption("Payments are processed by Stripe Checkout. ProductPulse does not store card numbers. Subscription access is based on webhook-synchronized subscription status.")
     st.caption("Premium access must not be enabled until the Stripe webhook has been deployed and test events have successfully updated the correct Supabase account.")
