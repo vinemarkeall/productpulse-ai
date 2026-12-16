@@ -243,3 +243,13 @@ def test_saved_research_history_is_not_limited_to_first_50_reports():
     assert ".range(offset, offset + page_size - 1).execute()" in source
     assert ".limit(50).execute()" not in source
     assert "paid_member = premium_features_available(active_subscription)" in source
+
+
+def test_privacy_and_terms_disclose_optional_openai_ai_processing():
+    privacy = (ROOT / "legal" / "PRIVACY_POLICY_DRAFT.md").read_text(encoding="utf-8").lower()
+    terms = (ROOT / "legal" / "TERMS_OF_SERVICE_DRAFT.md").read_text(encoding="utf-8").lower()
+    assert "openai" in privacy
+    assert "research notes" in privacy
+    assert "competitor observations" in privacy
+    assert "openai" in terms
+    assert "ai-generated assessments" in terms
