@@ -724,7 +724,13 @@ elif page == "Plans & billing":
     annual_price_id = st.secrets.get("STRIPE_PRICE_ID_YEARLY", "")
     monthly_display = st.secrets.get("PREMIUM_MONTHLY_DISPLAY", "$9.99/month")
     annual_display = st.secrets.get("PREMIUM_YEARLY_DISPLAY", "$99/year")
-    stripe_ready = bool(stripe_secret() and (monthly_price_id or annual_price_id))
+    stripe_ready = bool(
+        stripe_secret()
+        and (monthly_price_id or annual_price_id)
+        and str(st.secrets.get("STRIPE_BILLING_READY", "false")).lower() == "true"
+        and str(st.secrets.get("LEGAL_PAGES_APPROVED", "false")).lower() == "true"
+        and st.secrets.get("SUPPORT_EMAIL", "").strip()
+    )
 
     if paid:
         st.success("Premium subscription active")
@@ -752,7 +758,8 @@ elif page == "Plans & billing":
             st.markdown(f'<div class="pp-card"><div class="pp-step">PREMIUM · LAUNCH PRICING</div><h3>{monthly_display}</h3><p>Everything in Free, plus unlimited saved reports and subscription self-management. Annual option: {annual_display}.</p></div>', unsafe_allow_html=True)
             st.caption("Designed for sellers who research products every week. Cancel through the billing portal.")
             if not stripe_ready:
-                st.warning("Premium checkout is not active yet. The app owner must add Stripe test-mode secrets and configure the Supabase webhook.")
+                st.warning("Premium checkout is intentionally locked until billing has been tested, the customer-facing legal pages are finalized, and a support email is configured.")
+                st.caption("After the Stripe webhook is deployed and tested in Stripe test mode, set STRIPE_BILLING_READY=true and LEGAL_PAGES_APPROVED=true in Streamlit secrets. Keep these false until every launch check is complete.")
             else:
                 if monthly_price_id and st.button("Choose monthly Premium", type="primary", use_container_width=True):
                     try:
