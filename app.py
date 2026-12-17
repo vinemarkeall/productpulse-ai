@@ -945,9 +945,10 @@ elif page == "Research":
                 "Generate deeper AI product assessment",
                 type="primary",
                 use_container_width=True,
-                disabled=not ai_data_consent,
             )
-        if generate_ai_review:
+        if generate_ai_review and not ai_data_consent:
+            st.warning("Confirm the data-sharing notice before generating an AI assessment.")
+        elif generate_ai_review:
             try:
                 with st.spinner("Combining demand, competition, and profitability signals…"):
                     ai_client = OpenAI(api_key=ai_key)
