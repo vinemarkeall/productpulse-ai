@@ -287,3 +287,26 @@ def test_saved_report_deletion_is_scoped_to_the_signed_in_user():
     assert '.delete().eq("user_id", user_id).eq("id", report_id).execute()' in source
     assert "I understand this permanently deletes this saved report" in source
     assert '"Delete saved report"' in source
+
+
+
+def test_google_trends_unavailability_is_not_reported_as_zero():
+    source = (ROOT / "app.py").read_text(encoding="utf-8")
+    assert "trends_score = None" in source
+    assert "return None, pd.DataFrame()" in source
+    assert "Demand remains unverified." in source
+
+
+def test_ai_review_requires_explicit_per_request_openai_data_consent():
+    source = (ROOT / "app.py").read_text(encoding="utf-8")
+    assert 'with st.form("ai_review_consent_form", clear_on_submit=True):' in source
+    assert "disabled=not ai_data_consent" in source
+    assert "current product research (including notes, price/cost assumptions, and available Google Trends data)" in source
+    assert "Do not put personal or confidential information in research notes." in source
+
+
+def test_ai_review_is_not_reused_after_research_inputs_change():
+    source = (ROOT / "app.py").read_text(encoding="utf-8")
+    assert "ai_payload_fingerprint" in source
+    assert 'saved_ai_review.get("fingerprint") == ai_payload_fingerprint' in source
+    assert "Generate a new assessment before saving an AI review with the current report." in source
