@@ -101,6 +101,8 @@ for key, default in {
 try:
     if st.session_state.get("supabase_client") is None:
         supabase_key = st.secrets["SUPABASE_KEY"]
+        if supabase_key.startswith("sb_secret_"):
+            raise ValueError("Use the Supabase publishable/anon key in Streamlit, never the secret/service-role key.")
         if supabase_key.startswith("eyJ"):
             try:
                 payload_part = supabase_key.split(".")[1]
