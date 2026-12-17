@@ -1,4 +1,5 @@
 import base64
+import hashlib
 import json
 from io import BytesIO
 from xml.sax.saxutils import escape
@@ -563,10 +564,10 @@ def get_trends(keyword):
     trends.build_payload([keyword], cat=0, timeframe="today 12-m", geo="US")
     data = trends.interest_over_time()
     if data.empty or keyword not in data:
-        return 0, pd.DataFrame()
+        return None, pd.DataFrame()
     series = data[keyword].dropna()
     if series.empty:
-        return 0, pd.DataFrame()
+        return None, pd.DataFrame()
     return int(round(float(series.tail(13).mean()))), series.rename("Search interest").to_frame()
 
 # ---------- Navigation ----------
@@ -777,7 +778,7 @@ elif page == "Research":
     st.markdown('<div class="pp-section-label">04 · CHECK DEMAND SIGNALS</div>', unsafe_allow_html=True)
     st.subheader("Demand signal")
     st.caption("Google Trends reports relative search interest, not units sold, buyer intent, or guaranteed demand.")
-    trends_score = 0
+    trends_score = None
     trend_series = pd.DataFrame()
     try:
         with st.spinner("Checking Google Trends…"):
@@ -786,7 +787,7 @@ elif page == "Research":
             st.metric("Recent search interest", f"{trends_score}/100")
             st.line_chart(trend_series, use_container_width=True)
         else:
-            st.info("Google Trends returned no usable data for this phrase.")
+            st.info("No usable Google Trends data was returned for this phrase. Low search volume or temporary provider limits may be the cause; try a broader phrase later. Demand remains unverified.")
     except Exception:
         st.warning("Google Trends is temporarily unavailable. You can still complete the competitor and profit analysis.")
 
@@ -913,28 +914,43 @@ elif page == "Research":
     else:
         st.caption("The deeper assessment combines research signals, manually entered competitor observations, and calculated estimates. It adds evidence-quality checks, downside scenarios, break-even considerations, and a practical validation plan. It does not verify listings, estimate sales volume, or predict outcomes.")
         ai_state_key = "ai_review_" + quote_plus(product).replace("+", "_")[:70]
-        if st.button("Generate deeper AI product assessment", type="primary", use_container_width=True, key="generate_ai_assessment"):
+        ai_payload = {
+            "product": report_data,
+            "competitor_data": {
+                "source": "MANUALLY ENTERED BY USER; NOT INDEPENDENTLY VERIFIED",
+                "sample_size": len(saved_competitors),
+                "observations": [
+                    {"brand_or_seller": str(row.get("brand", ""))[:100], "price_usd": row.get("price"),
+                     "rating_out_of_5": row.get("rating"), "review_count": row.get("reviews"),
+                     "marketplace": str(row.get("marketplace", ""))[:40]}
+                    for row in saved_competitors[:12]
+                ],
+            },
+            "demand_data": {
+                "source": "GOOGLE TRENDS, IF PRESENT; RELATIVE SEARCH INTEREST, NOT SALES OR BUYER INTENT",
+                "recent_interest_index": report_data.get("google_trends_interest"),
+            },
+            "economics_source": "CALCULATED FROM USER-ENTERED ASSUMPTIONS; NOT A VERIFIED QUOTE OR GUARANTEE",
+        }
+        ai_payload_fingerprint = hashlib.sha256(
+            json.dumps(ai_payload, sort_keys=True, default=str).encode("utf-8")
+        ).hexdigest()
+        with st.form("ai_review_consent_form", clear_on_submit=True):
+            ai_data_consent = st.checkbox(
+                "I understand this request sends my current product research (including notes, price/cost assumptions, and available Google Trends data) plus manually entered competitor observations to OpenAI's API.",
+                value=False,
+            )
+            st.caption("ProductPulse does not add your account email, password, or payment details to this AI request. Do not put personal or confidential information in research notes. See the draft privacy notice under Legal & support.")
+            generate_ai_review = st.form_submit_button(
+                "Generate deeper AI product assessment",
+                type="primary",
+                use_container_width=True,
+                disabled=not ai_data_consent,
+            )
+        if generate_ai_review:
             try:
                 with st.spinner("Combining demand, competition, and profitability signals…"):
                     ai_client = OpenAI(api_key=ai_key)
-                    ai_payload = {
-                        "product": report_data,
-                        "competitor_data": {
-                            "source": "MANUALLY ENTERED BY USER; NOT INDEPENDENTLY VERIFIED",
-                            "sample_size": len(saved_competitors),
-                            "observations": [
-                                {"brand_or_seller": str(row.get("brand", ""))[:100], "price_usd": row.get("price"),
-                                 "rating_out_of_5": row.get("rating"), "review_count": row.get("reviews"),
-                                 "marketplace": str(row.get("marketplace", ""))[:40]}
-                                for row in saved_competitors[:12]
-                            ],
-                        },
-                        "demand_data": {
-                            "source": "GOOGLE TRENDS, IF PRESENT; RELATIVE SEARCH INTEREST, NOT SALES OR BUYER INTENT",
-                            "recent_interest_index": report_data.get("google_trends_interest"),
-                        },
-                        "economics_source": "CALCULATED FROM USER-ENTERED ASSUMPTIONS; NOT A VERIFIED QUOTE OR GUARANTEE",
-                    }
                     ai_response = ai_client.chat.completions.create(
                         model=st.secrets.get("OPENAI_MODEL", "gpt-4o-mini"),
                         temperature=0.2,
@@ -968,7 +984,10 @@ elif page == "Research":
                         ],
                     )
                     ai_text = ai_response.choices[0].message.content or "The AI assessment returned no text."
-                    st.session_state[ai_state_key] = ai_text
+                    st.session_state[ai_state_key] = {
+                        "fingerprint": ai_payload_fingerprint,
+                        "text": ai_text,
+                    }
             except Exception as exc:
                 error_text = str(exc).lower()
                 if "invalid_api_key" in error_text or "incorrect api key" in error_text or "401" in error_text:
@@ -981,9 +1000,12 @@ elif page == "Research":
                     st.error("The OpenAI API rate limit was reached. Wait briefly and try again; check usage limits if it continues.")
                 else:
                     st.error("The AI assessment could not be generated. Check the OpenAI API key, API billing, model setting, and Streamlit app logs. Sensitive error details are not shown here.")
-        if st.session_state.get(ai_state_key):
-            st.markdown(st.session_state[ai_state_key])
-            report_data["ai_product_assessment"] = st.session_state[ai_state_key]
+        saved_ai_review = st.session_state.get(ai_state_key)
+        if isinstance(saved_ai_review, dict) and saved_ai_review.get("fingerprint") == ai_payload_fingerprint:
+            st.markdown(saved_ai_review["text"])
+            report_data["ai_product_assessment"] = saved_ai_review["text"]
+        elif saved_ai_review:
+            st.info("Your research inputs have changed since this AI review was generated. Generate a new assessment before saving an AI review with the current report.")
     report_frame = pd.DataFrame([{
         "Product": product, "Research Date": report_data["research_date"],
         "Selling Price ($)": report_data["selling_price"], "Product Cost ($)": report_data["product_cost"],
