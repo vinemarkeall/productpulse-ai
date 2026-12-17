@@ -300,7 +300,9 @@ def test_google_trends_unavailability_is_not_reported_as_zero():
 def test_ai_review_requires_explicit_per_request_openai_data_consent():
     source = (ROOT / "app.py").read_text(encoding="utf-8")
     assert 'with st.form("ai_review_consent_form", clear_on_submit=True):' in source
-    assert "disabled=not ai_data_consent" in source
+    assert "if generate_ai_review and not ai_data_consent:" in source
+    assert "Confirm the data-sharing notice before generating an AI assessment." in source
+    assert "disabled=not ai_data_consent" not in source
     assert "current product research (including notes, price/cost assumptions, and available Google Trends data)" in source
     assert "Do not put personal or confidential information in research notes." in source
 
