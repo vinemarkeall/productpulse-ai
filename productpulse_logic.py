@@ -83,3 +83,26 @@ def calculate_unit_economics(
         "break_even_selling_price": total_cost,
         "target_selling_price": target_price,
     }
+
+def _spreadsheet_safe_text(value):
+    """Prevent untrusted text from being interpreted as a spreadsheet formula."""
+    if not isinstance(value, str):
+        return value
+    trimmed = value.lstrip()
+    if value[:1] in "\\t\\r\\n" or (trimmed and trimmed[0] in "=+-@"):
+        return "'" + value
+    return value
+
+
+def safe_csv_export(dataframe):
+    """Serialize a DataFrame with formula-like text cells forced to plain text.
+
+    Numeric values remain numeric; only text cells are escaped. This protects
+    user-entered product names, tags, and other text when CSV files are opened
+    in spreadsheet software.
+    """
+    safe_frame = dataframe.copy()
+    for column in safe_frame.columns:
+        safe_frame[column] = safe_frame[column].map(_spreadsheet_safe_text)
+    return safe_frame.to_csv(index=False)
+
