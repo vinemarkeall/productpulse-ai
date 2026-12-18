@@ -4,6 +4,8 @@ Keep these functions independent of Streamlit so the business logic can be
 tested without loading application secrets or connecting to external services.
 """
 
+import csv
+from io import StringIO
 from math import isfinite
 
 
@@ -95,13 +97,29 @@ def _spreadsheet_safe_text(value):
 
 
 def safe_csv_export(dataframe):
-    """Serialize a DataFrame with formula-like text cells forced to plain text.
+    """Serialize a DataFrame safely without changing numeric cells.
 
-    Numeric values remain numeric; only text cells are escaped. This protects
-    user-entered product names, tags, and other text when CSV files are opened
-    in spreadsheet software.
+    Formula-like text is prefixed so spreadsheet software treats it as text.
+    The standard-library CSV writer keeps this helper testable without loading
+    the full Streamlit/pandas application.
     """
-    safe_frame = dataframe.copy()
-    for column in safe_frame.columns:
-        safe_frame[column] = safe_frame[column].map(_spreadsheet_safe_text)
-    return safe_frame.to_csv(index=False)
+    columns = list(dataframe.columns)
+    rows = dataframe.to_dict(orient="records")
+    output = StringIO(newline="")
+    writer = csv.DictWriter(output, fieldnames=columns)
+    writer.writeheader()
+    for row in rows:
+        safe_row = {}
+        for column in columns:
+            value = row.get(column)
+            if value is None:
+                value = ""
+            else:
+                try:
+                    if value != value:
+                        value = ""
+                except (TypeError, ValueError):
+                    pass
+            safe_row[column] = _spreadsheet_safe_text(value)
+        writer.writerow(safe_row)
+    return output.getvalue()
