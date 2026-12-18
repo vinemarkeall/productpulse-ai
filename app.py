@@ -13,7 +13,7 @@ from pytrends.request import TrendReq
 from supabase import create_client
 from stripe import StripeClient
 from openai import OpenAI
-from productpulse_logic import calculate_unit_economics
+from productpulse_logic import calculate_unit_economics, safe_csv_export
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import letter
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
@@ -1033,7 +1033,7 @@ elif page == "Research":
     with d1:
         st.download_button("Download PDF report", build_pdf_report(report_data), file_name=f"ProductPulse_{safe_filename}_Report.pdf", mime="application/pdf", use_container_width=True)
     with d2:
-        st.download_button("Download CSV report", report_frame.to_csv(index=False), file_name=f"ProductPulse_{safe_filename}_Report.csv", mime="text/csv", use_container_width=True)
+        st.download_button("Download CSV report", safe_csv_export(report_frame), file_name=f"ProductPulse_{safe_filename}_Report.csv", mime="text/csv", use_container_width=True)
     with d3:
         st.download_button("Download JSON report", json.dumps(report_data, indent=2), file_name=f"ProductPulse_{safe_filename}_Report.json", mime="application/json", use_container_width=True)
     active_subscription = get_subscription()
@@ -1338,7 +1338,7 @@ elif page == "Product comparison":
             st.bar_chart(comparison_df.set_index("Product")[["Planning score (/100)"]])
         st.download_button(
             "Download comparison (CSV)",
-            comparison_df.to_csv(index=False),
+            safe_csv_export(comparison_df),
             file_name="ProductPulse_Product_Comparison.csv",
             mime="text/csv",
             use_container_width=True,
@@ -1398,7 +1398,7 @@ elif page == "Product comparison":
                 })
             saved_compare_df = pd.DataFrame(saved_compare_rows)
             st.dataframe(saved_compare_df, use_container_width=True, hide_index=True)
-            st.download_button("Download saved-report comparison (CSV)", saved_compare_df.to_csv(index=False), file_name="ProductPulse_Saved_Research_Comparison.csv", mime="text/csv", use_container_width=True)
+            st.download_button("Download saved-report comparison (CSV)", safe_csv_export(saved_compare_df), file_name="ProductPulse_Saved_Research_Comparison.csv", mime="text/csv", use_container_width=True)
             st.caption("Each row uses the latest saved report for that product. Google Trends is relative interest; competitor prices are manually entered; profitability and opportunity values are estimates. Missing values are not zero.")
         elif len(saved_product_names) == 1:
             st.info("Save at least one more distinct product report to compare saved research.")
