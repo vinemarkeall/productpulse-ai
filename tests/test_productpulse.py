@@ -333,8 +333,8 @@ def test_supabase_secret_api_key_is_rejected_for_the_app_client():
 
 def test_csv_exports_escape_formula_like_text_and_preserve_numeric_values():
     frame = pd.DataFrame({
-        "Product": ["=HYPERLINK(\\\"https://example.com\\\",\\\"open\\\")", "  +SUM(1,2)", "\\t=1+1", "walking pad", "-seller"],
-        "Cost": [-1.5, 0.0, 12.0, 4.5, 8.0],
+        "Product": ["=1+1", "  +SUM(1,2)", "\t=1+1", "walking pad", "-seller", ""],
+        "Cost": [-1.5, 0.0, 12.0, 4.5, 8.0, 1.0],
     })
 
     exported = safe_csv_export(frame)
@@ -342,9 +342,10 @@ def test_csv_exports_escape_formula_like_text_and_preserve_numeric_values():
 
     assert rows[0]["Product"].startswith("'=")
     assert rows[1]["Product"].startswith("'  +")
-    assert rows[2]["Product"].startswith("'\\t=")
+    assert rows[2]["Product"].startswith("'\t=")
     assert rows[3]["Product"] == "walking pad"
     assert rows[4]["Product"].startswith("'-")
+    assert rows[5]["Product"] == ""
     assert rows[0]["Cost"] == "-1.5"
 
 
@@ -352,4 +353,3 @@ def test_every_productpulse_csv_download_uses_safe_export():
     source = (ROOT / "app.py").read_text(encoding="utf-8")
     assert source.count("safe_csv_export(") == 3
     assert ".to_csv(index=False)" not in source
-
