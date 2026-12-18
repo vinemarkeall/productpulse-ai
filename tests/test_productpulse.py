@@ -1,12 +1,16 @@
 from pathlib import Path
 import sys
+import csv
+from io import StringIO
+
+import pandas as pd
 
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from productpulse_logic import calculate_unit_economics
+from productpulse_logic import calculate_unit_economics, safe_csv_export
 
 
 def test_streamlit_app_compiles():
@@ -326,3 +330,26 @@ def test_supabase_secret_api_key_is_rejected_for_the_app_client():
     source = (ROOT / "app.py").read_text(encoding="utf-8")
     assert 'if supabase_key.startswith("sb_secret_"):' in source
     assert "Use the Supabase publishable/anon key in Streamlit, never the secret/service-role key." in source
+
+def test_csv_exports_escape_formula_like_text_and_preserve_numeric_values():
+    frame = pd.DataFrame({
+        "Product": ["=HYPERLINK(\\\"https://example.com\\\",\\\"open\\\")", "  +SUM(1,2)", "\\t=1+1", "walking pad", "-seller"],
+        "Cost": [-1.5, 0.0, 12.0, 4.5, 8.0],
+    })
+
+    exported = safe_csv_export(frame)
+    rows = list(csv.DictReader(StringIO(exported)))
+
+    assert rows[0]["Product"].startswith("'=")
+    assert rows[1]["Product"].startswith("'  +")
+    assert rows[2]["Product"].startswith("'\\t=")
+    assert rows[3]["Product"] == "walking pad"
+    assert rows[4]["Product"].startswith("'-")
+    assert rows[0]["Cost"] == "-1.5"
+
+
+def test_every_productpulse_csv_download_uses_safe_export():
+    source = (ROOT / "app.py").read_text(encoding="utf-8")
+    assert source.count("safe_csv_export(") == 3
+    assert ".to_csv(index=False)" not in source
+
