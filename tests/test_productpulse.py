@@ -3,7 +3,6 @@ import sys
 import csv
 from io import StringIO
 
-import pandas as pd
 
 import pytest
 
@@ -332,12 +331,22 @@ def test_supabase_secret_api_key_is_rejected_for_the_app_client():
     assert "Use the Supabase publishable/anon key in Streamlit, never the secret/service-role key." in source
 
 def test_csv_exports_escape_formula_like_text_and_preserve_numeric_values():
-    frame = pd.DataFrame({
-        "Product": ["=1+1", "  +SUM(1,2)", "\t=1+1", "walking pad", "-seller", ""],
-        "Cost": [-1.5, 0.0, 12.0, 4.5, 8.0, 1.0],
-    })
+    class FakeDataFrame:
+        columns = ["Product", "Cost"]
 
-    exported = safe_csv_export(frame)
+        def to_dict(self, orient):
+            assert orient == "records"
+            return [
+                {"Product": "=1+1", "Cost": -1.5},
+                {"Product": "  +SUM(1,2)", "Cost": 0.0},
+                {"Product": "\t=1+1", "Cost": 12.0},
+                {"Product": "walking pad", "Cost": 4.5},
+                {"Product": "-seller", "Cost": 8.0},
+                {"Product": "", "Cost": 1.0},
+                {"Product": None, "Cost": 2.0},
+            ]
+
+    exported = safe_csv_export(FakeDataFrame())
     rows = list(csv.DictReader(StringIO(exported)))
 
     assert rows[0]["Product"].startswith("'=")
@@ -346,6 +355,7 @@ def test_csv_exports_escape_formula_like_text_and_preserve_numeric_values():
     assert rows[3]["Product"] == "walking pad"
     assert rows[4]["Product"].startswith("'-")
     assert rows[5]["Product"] == ""
+    assert rows[6]["Product"] == ""
     assert rows[0]["Cost"] == "-1.5"
 
 
