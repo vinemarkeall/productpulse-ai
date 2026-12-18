@@ -89,7 +89,7 @@ def _spreadsheet_safe_text(value):
     if not isinstance(value, str):
         return value
     trimmed = value.lstrip()
-    if value[:1] in "\\t\\r\\n" or (trimmed and trimmed[0] in "=+-@"):
+    if trimmed and trimmed[0] in "=+-@":
         return "'" + value
     return value
 
@@ -105,4 +105,3 @@ def safe_csv_export(dataframe):
     for column in safe_frame.columns:
         safe_frame[column] = safe_frame[column].map(_spreadsheet_safe_text)
     return safe_frame.to_csv(index=False)
-
