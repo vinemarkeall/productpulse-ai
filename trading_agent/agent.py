@@ -80,7 +80,7 @@ def init_db() -> None:
 
 def fetch_bars(symbol: str) -> pd.DataFrame:
     data = yf.download(
-        symbol, period="30d", interval="5m", auto_adjust=True,
+        symbol, period="7d", interval="1m", auto_adjust=True,
         progress=False, threads=False
     )
     if data is None or data.empty:
