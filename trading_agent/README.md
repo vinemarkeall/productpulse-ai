@@ -33,7 +33,7 @@ pip install -r requirements.txt
 python backtest.py
 ~~~
 
-It searches combinations of EMA, RSI, volume and ATR-stop settings. It selects the top candidate using the first 65% of the available history, then evaluates that candidate once on the final 35%. The selected strategy is written to strategy.json. If it fails the holdout gates, the agent will not open paper trades.
+It searches combinations of EMA, RSI, volume and ATR-stop settings using three expanding-window folds. Each fold chooses parameters only from earlier data and tests them on the next unseen block. The latest fold's parameters are used by the paper agent; aggregate out-of-sample metrics and the latest fold must pass minimum trade-count, positive net result, profit-factor and drawdown gates. The selected strategy is written to strategy.json. If any fold fails to run or the gates fail, the agent will not open paper trades.
 
 ## Run the paper agent
 
@@ -46,6 +46,6 @@ Stop continuous mode with Ctrl+C. Keep the computer awake and connected. SQLite 
 
 ## What is tested and what is not
 
-Backtest estimates include an 8-basis-point cost allowance per side and a conservative stop-first assumption when both barriers are touched. This is still a simplified bar-based simulation: it cannot reproduce queue position, intrabar price path, market impact, halts, gaps, or broker fills. Historical 5-minute availability is limited by the data provider, and a single 65/35 split is not a robust multi-regime walk-forward study. Passing the screen is not proof of an edge.
+Backtest estimates include an 8-basis-point cost allowance per side and a conservative stop-first assumption when both barriers are touched. This is still a simplified bar-based simulation: it cannot reproduce queue position, intrabar price path, market impact, halts, gaps, or broker fills. Historical 5-minute availability is limited by the data provider, and the expanding-window folds are still limited by the short 60-day 5-minute data history and may not represent all market regimes. Passing the screen is not proof of an edge.
 
 The online classifier remains experimental and learns a three-bar direction label; it does not yet learn the full stop/target outcome. Strategy selection is separate from that classifier. Review paper results across multiple market regimes and a large sample before considering any live trading. No profit is promised.
