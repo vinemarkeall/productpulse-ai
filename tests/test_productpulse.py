@@ -363,3 +363,11 @@ def test_every_productpulse_csv_download_uses_safe_export():
     source = (ROOT / "app.py").read_text(encoding="utf-8")
     assert source.count("safe_csv_export(") == 3
     assert ".to_csv(index=False)" not in source
+
+
+
+def test_stripe_checkout_errors_do_not_expose_provider_details():
+    source = (ROOT / "app.py").read_text(encoding="utf-8")
+    assert 'st.error(f"Checkout could not be created: {exc}")' not in source
+    safe_message = "Checkout could not be created. Please try again later or contact ProductPulse support."
+    assert source.count(safe_message) == 2
