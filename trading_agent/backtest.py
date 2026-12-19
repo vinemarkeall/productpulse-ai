@@ -57,31 +57,46 @@ def metrics(returns):
             "max_drawdown_r":float(np.max(np.maximum.accumulate(curve)-curve))}
 def main():
     logging.basicConfig(level=logging.INFO,format="%(asctime)s %(levelname)s %(message)s")
-    raw={s:download(s) for s in SYMBOLS}; grid=itertools.product((8,9,12),(20,26,30),(40,45,50),(65,70,75),(0.8,1.0),(1.0,1.2,1.5))
-    candidates=[]
-    for fast,slow,rmin,rmax,vmin,stop in grid:
-        if fast>=slow or rmin>=rmax: continue
-        p={"ema_fast":fast,"ema_slow":slow,"rsi_min":rmin,"rsi_max":rmax,"volume_min":vmin,"atr_stop":stop}
-        train=[]
+    raw={sym:download(sym) for sym in SYMBOLS}
+    # Expanding-window walk-forward: fit on past data, test on the next unseen block.
+    folds=((0.40,0.60),(0.60,0.80),(0.80,1.00))
+    grid=list(itertools.product((8,9,12),(20,26,30),(40,45,50),(65,70,75),(0.8,1.0),(1.0,1.2,1.5)))
+    all_oos=[]; last_params=None; last_test_metrics=None
+    for fold_no,(train_end,test_end) in enumerate(folds,1):
+        candidates=[]
+        for fast,slow,rmin,rmax,vmin,stop in grid:
+            if fast>=slow or rmin>=rmax: continue
+            p={"ema_fast":fast,"ema_slow":slow,"rsi_min":rmin,"rsi_max":rmax,
+               "volume_min":vmin,"atr_stop":stop}
+            train=[]
+            for df in raw.values():
+                a=int(len(df)*train_end)
+                train.extend(simulate(features(df.iloc[:a],p),p))
+            tm=metrics(train)
+            if tm["trades"]>=20: candidates.append((tm["net_r"],p,tm))
+        if not candidates:
+            logging.warning("Walk-forward fold %s had no viable training candidate",fold_no)
+            continue
+        candidates.sort(key=lambda z:z[0],reverse=True)
+        _,p,tm=candidates[0]
+        test=[]
         for df in raw.values():
-            cut=int(len(df)*0.65); train.extend(simulate(features(df.iloc[:cut],p),p))
-        tm=metrics(train)
-        if tm["trades"]>=20: candidates.append((tm["net_r"],p,tm))
-    if not candidates:
-        result={"approved":False,"reward_risk":REWARD_RISK,"note":"Insufficient qualifying training trades; entries disabled."}
-        (ROOT/"strategy.json").write_text(json.dumps(result,indent=2))
-        raise SystemExit("No strategy had 20 training trades; paper entries remain disabled.")
-    # Select only on the training segment. Touch the holdout exactly once.
-    candidates.sort(key=lambda z:z[0],reverse=True)
-    _,p,tm=candidates[0]
-    test=[]
-    for df in raw.values():
-        cut=int(len(df)*0.65); test.extend(simulate(features(df.iloc[cut:],p),p))
-    vm=metrics(test)
-    approved=vm["trades"]>=12 and vm["net_r"]>0 and vm["profit_factor"]>=1.10 and vm["max_drawdown_r"]<=12
-    result={**p,"approved":bool(approved),"reward_risk":REWARD_RISK,"train_metrics":tm,
-            "test_metrics":vm,"cost_bps_per_side":COST_BPS_PER_SIDE,
-            "note":"Experimental historical screen; not evidence of future profitability."}
-    (ROOT/"strategy.json").write_text(json.dumps(result,indent=2)); print(json.dumps(result,indent=2))
+            a=int(len(df)*train_end); b=int(len(df)*test_end)
+            test.extend(simulate(features(df.iloc[a:b],p),p))
+        vm=metrics(test)
+        all_oos.extend(test)
+        last_params,last_test_metrics=p,vm
+        logging.info("Fold %s train=%s test=%s",fold_no,tm,vm)
+    oos=metrics(all_oos)
+    approved=(last_params is not None and oos["trades"]>=20 and oos["net_r"]>0
+              and oos["profit_factor"]>=1.10 and oos["max_drawdown_r"]<=12
+              and last_test_metrics["trades"]>=8 and last_test_metrics["net_r"]>0)
+    result={**(last_params or {}),"approved":bool(approved),"reward_risk":REWARD_RISK,
+            "walk_forward_oos_metrics":oos,"latest_fold_metrics":last_test_metrics,
+            "cost_bps_per_side":COST_BPS_PER_SIDE,
+            "note":"Expanding-window historical screen. Each fold selects only on prior data; this is not proof of future profitability."}
+    (ROOT/"strategy.json").write_text(json.dumps(result,indent=2))
+    print(json.dumps(result,indent=2))
     if not approved: print("Strategy NOT approved. Paper agent remains in no-entry mode.")
+
 if __name__=="__main__": main()
