@@ -1,60 +1,51 @@
-# QQQ / SPY Adaptive Paper-Trading Agent
+# TQQQ / SQQQ Adaptive Paper-Trading Agent
 
-A standalone Python process (not a website) that watches QQQ and SPY on 5-minute bars, generates long-only paper-trade signals, enforces hard risk limits, and incrementally learns from resolved predictions.
+Standalone Python process (not a website) for experimental TQQQ and SQQQ paper trading.
 
 ## Safety defaults
 
-- **Paper trading only.** There is no brokerage connection and no live-order code.
-- Symbols: QQQ and SPY.
-- Maximum planned risk per trade: $1.00.
-- Maximum realized daily loss: $4.00; the agent stops opening trades after the limit.
-- Maximum paper position notional: $35.
-- One open position at a time; no averaging down; no overnight positions.
-- The simulator assumes conservative stop-first handling if a bar touches both stop and target.
-- Market data comes from Yahoo Finance via `yfinance`, an unofficial source with no uptime or execution guarantee. Quotes/bars may be delayed, missing, revised, or rate-limited.
+- **Paper trading only:** no broker connection, no Robinhood access, and no live-order code.
+- Instruments: TQQQ and SQQQ, long positions only. It buys simulated shares of one ETF; it does not short either ETF.
+- $1 planned risk per trade, $4 realized daily loss guard, $35 max position notional, one open position, no overnight positions.
+- Every entry targets 3R (three times the planned stop distance).
+- Entries are disabled until backtest.py writes a strategy that passes the historical holdout checks.
+- Stops are simulated from 5-minute candles; stop-first if stop and target are both touched in one candle.
+- Yahoo Finance via yfinance is unofficial and may be delayed, incomplete, revised, or rate-limited.
 
-The model is experimental. Historical training and paper results do not establish a profitable edge. Do not use the output as a promise of returns or connect it to a live account.
+TQQQ and SQQQ are daily-reset leveraged ETFs. Their returns can diverge substantially from three times or the inverse of the Nasdaq-100's return over periods longer than one day, and they can move sharply. A 3:1 target does not guarantee that actual losses are capped at $1: gaps and fills can exceed the planned stop.
 
-## Run on macOS
+## Windows setup
 
-Requires Python 3.11+.
+Install Python 3.11+ and check Add Python to PATH during setup. In Command Prompt:
 
-```bash
-cd trading_agent
-python3 -m venv .venv
-source .venv/bin/activate
+~~~bat
+git clone --branch agent/tqqq-sqqq-backtest-3r https://github.com/vinemarkeall/productpulse-ai.git
+cd productpulse-ai\trading_agent
+py -m venv .venv
+.venv\Scripts\activate
 python -m pip install --upgrade pip
 pip install -r requirements.txt
+~~~
+
+## Run the backtest first
+
+~~~bat
+python backtest.py
+~~~
+
+It searches combinations of EMA, RSI, volume and ATR-stop settings. It selects the top candidate using the first 65% of the available history, then evaluates that candidate once on the final 35%. The selected strategy is written to strategy.json. If it fails the holdout gates, the agent will not open paper trades.
+
+## Run the paper agent
+
+~~~bat
 python agent.py --once
-```
-
-Run continuously during market hours:
-
-```bash
 python agent.py
-```
+~~~
 
-Stop with Ctrl+C. The agent stores its SQLite journal and model under `agent_state/`. Keep that directory private and backed up. It is intentionally excluded from Git.
+Stop continuous mode with Ctrl+C. Keep the computer awake and connected. SQLite journal, model, and strategy output are local under agent_state/ and strategy.json; do not commit private state files.
 
-## What it does
+## What is tested and what is not
 
-1. Downloads recent 5-minute bars for QQQ and SPY.
-2. Computes VWAP, EMA alignment, RSI, ATR, returns, and volume features.
-3. Trains an online logistic model on historical examples (predicting a modest positive move over the next three bars).
-4. Updates the model as previously pending predictions become labelable.
-5. Requires both a model probability threshold and trend/VWAP confirmation before opening a paper long.
-6. Simulates stop/target exits, records trades, and applies daily loss limits.
+Backtest estimates include an 8-basis-point cost allowance per side and a conservative stop-first assumption when both barriers are touched. This is still a simplified bar-based simulation: it cannot reproduce queue position, intrabar price path, market impact, halts, gaps, or broker fills. Historical 5-minute availability is limited by the data provider, and a single 65/35 split is not a robust multi-regime walk-forward study. Passing the screen is not proof of an edge.
 
-The model is retrained from recent history on first launch; subsequent resolved examples update it incrementally. It does not change risk limits or optimize itself against the latest P&L.
-
-## Important limitations
-
-- A 5-minute polling loop is not tick-level execution.
-- Yahoo Finance is not a broker-grade feed.
-- Paper fills are approximations and do not fully model queue position, spread, market impact, or gaps.
-- No shorts, options, leveraged ETFs, margin, or live orders are implemented.
-- The process only runs while your computer is awake and connected.
-
-## Next validation steps
-
-Run in paper mode for at least 20-30 sessions and review net results after realistic costs, trade count, win rate, average win/loss, drawdown, and performance by market regime. Keep a separate untouched test period. Do not consider live execution unless the strategy demonstrates robust out-of-sample performance and the user separately chooses an officially supported brokerage connection.
+The online classifier remains experimental and learns a three-bar direction label; it does not yet learn the full stop/target outcome. Strategy selection is separate from that classifier. Review paper results across multiple market regimes and a large sample before considering any live trading. No profit is promised.
