@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""QQQ/SPY adaptive paper trader. No brokerage or live-order functionality."""
+"""TQQQ/SQQQ adaptive paper trader. No brokerage or live-order functionality."""
 
 from __future__ import annotations
 
@@ -24,17 +24,27 @@ STATE = ROOT / "agent_state"
 DB_PATH = STATE / "paper_trades.sqlite3"
 MODEL_PATH = STATE / "online_model.joblib"
 NY = ZoneInfo("America/New_York")
-SYMBOLS = ("QQQ", "SPY")
+SYMBOLS = ("TQQQ", "SQQQ")
 
 RISK_PER_TRADE = 1.00
 DAILY_STOP = 4.00
 MAX_NOTIONAL = 35.00
-REWARD_RISK = 1.8
+REWARD_RISK = 3.0
 PROBABILITY_THRESHOLD = 0.62
 SLIPPAGE_BPS = 5
 POLL_SECONDS = 60
 LABEL_HORIZON = 3
 LABEL_RETURN = 0.0015
+
+STRATEGY_PATH = ROOT / "strategy.json"
+DEFAULT_STRATEGY = {"approved": False, "ema_fast": 9, "ema_slow": 20,
+                    "rsi_min": 45, "rsi_max": 70, "volume_min": 0.8,
+                    "atr_stop": 1.2, "reward_risk": 3.0}
+try:
+    STRATEGY = {**DEFAULT_STRATEGY, **json.loads(STRATEGY_PATH.read_text())}
+except (OSError, ValueError):
+    STRATEGY = DEFAULT_STRATEGY.copy()
+REWARD_RISK = float(STRATEGY["reward_risk"])
 
 FEATURES = [
     "ret_1", "ret_3", "ema_gap", "vwap_gap", "rsi",
@@ -95,8 +105,8 @@ def fetch_bars(symbol: str) -> pd.DataFrame:
 def add_features(df: pd.DataFrame) -> pd.DataFrame:
     x = df.copy()
     close, high, low, volume = x.close, x.high, x.low, x.volume
-    ema9 = close.ewm(span=9, adjust=False).mean()
-    ema20 = close.ewm(span=20, adjust=False).mean()
+    ema9 = close.ewm(span=int(STRATEGY["ema_fast"]), adjust=False).mean()
+    ema20 = close.ewm(span=int(STRATEGY["ema_slow"]), adjust=False).mean()
     typical = (high + low + close) / 3
     session = pd.Series(x.index.date, index=x.index)
     pv = typical * volume
@@ -239,6 +249,9 @@ def manage_position(symbol: str, row: pd.Series, ts: str) -> None:
 def maybe_open(model: SGDClassifier, symbol: str, row: pd.Series, ts: str) -> None:
     if open_position() is not None:
         return
+    if not bool(STRATEGY.get("approved", False)):
+        logging.info("%s NO TRADE: no strategy has passed the backtest holdout", symbol)
+        return
     if now_ny().time() < dtime(9, 45) or now_ny().time() >= dtime(15, 30):
         return
     # Reserve one full trade-risk unit so a new trade cannot knowingly push
@@ -254,14 +267,16 @@ def maybe_open(model: SGDClassifier, symbol: str, row: pd.Series, ts: str) -> No
     if probability < PROBABILITY_THRESHOLD:
         logging.info("%s NO TRADE: model probability %.3f", symbol, probability)
         return
-    if not (row.close > row.vwap and row.ema9 > row.ema20 and 45 <= row.rsi <= 72):
+    if not (row.close > row.vwap and row.ema9 > row.ema20
+            and float(STRATEGY["rsi_min"]) <= row.rsi <= float(STRATEGY["rsi_max"])
+            and row.volume_ratio >= float(STRATEGY["volume_min"])):
         logging.info("%s NO TRADE: trend/VWAP confirmation failed", symbol)
         return
     entry = float(row.close)
     atr = float(row.atr)
     if not np.isfinite(atr) or atr <= 0:
         return
-    stop_distance = max(1.2 * atr, entry * 0.002)
+    stop_distance = max(float(STRATEGY["atr_stop"]) * atr, entry * 0.002)
     stop = entry - stop_distance
     qty = min(RISK_PER_TRADE / stop_distance, MAX_NOTIONAL / entry)
     if qty <= 0 or qty * entry < 1:
@@ -318,7 +333,7 @@ def run_once(model=None):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="QQQ/SPY adaptive paper-trading agent")
+    parser = argparse.ArgumentParser(description="TQQQ/SQQQ adaptive paper-trading agent")
     parser.add_argument("--once", action="store_true", help="Run one market-data cycle and exit")
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO,
@@ -326,8 +341,8 @@ def main():
     init_db()
     history = {s: fetch_bars(s) for s in SYMBOLS}
     model = load_model(history)
-    logging.info("Agent started in PAPER-ONLY mode. Risk/trade=$%.2f daily stop=$%.2f",
-                 RISK_PER_TRADE, DAILY_STOP)
+    logging.info("Agent started in PAPER-ONLY mode. Symbols=%s RR=%.1f risk/trade=$%.2f daily stop=$%.2f strategy_approved=%s",
+                 SYMBOLS, REWARD_RISK, RISK_PER_TRADE, DAILY_STOP, STRATEGY.get("approved", False))
     if args.once:
         for symbol in SYMBOLS:
             process_symbol(model, symbol, history[symbol])
