@@ -61,7 +61,7 @@ def main():
     # Expanding-window walk-forward: fit on past data, test on the next unseen block.
     folds=((0.40,0.60),(0.60,0.80),(0.80,1.00))
     grid=list(itertools.product((8,9,12),(20,26,30),(40,45,50),(65,70,75),(0.8,1.0),(1.0,1.2,1.5)))
-    all_oos=[]; last_params=None; last_test_metrics=None
+    all_oos=[]; last_params=None; last_test_metrics=None; completed_folds=0
     for fold_no,(train_end,test_end) in enumerate(folds,1):
         candidates=[]
         for fast,slow,rmin,rmax,vmin,stop in grid:
@@ -86,9 +86,10 @@ def main():
         vm=metrics(test)
         all_oos.extend(test)
         last_params,last_test_metrics=p,vm
+        completed_folds+=1
         logging.info("Fold %s train=%s test=%s",fold_no,tm,vm)
     oos=metrics(all_oos)
-    approved=(last_params is not None and oos["trades"]>=20 and oos["net_r"]>0
+    approved=(completed_folds==len(folds) and last_params is not None and oos["trades"]>=20 and oos["net_r"]>0
               and oos["profit_factor"]>=1.10 and oos["max_drawdown_r"]<=12
               and last_test_metrics["trades"]>=8 and last_test_metrics["net_r"]>0)
     result={**(last_params or {}),"approved":bool(approved),"reward_risk":REWARD_RISK,
