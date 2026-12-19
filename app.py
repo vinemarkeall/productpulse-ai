@@ -573,6 +573,17 @@ def get_trends(keyword):
     return int(round(float(series.tail(13).mean()))), series.rename("Search interest").to_frame()
 
 # ---------- Navigation ----------
+def logout_user():
+    """End authentication and clear all account-specific browser session state."""
+    try:
+        supabase.auth.sign_out()
+    except Exception:
+        pass
+    # Clear widget values, unsaved research, AI reviews, confirmation email state,
+    # and Stripe URLs so another account on this browser cannot inherit them.
+    st.session_state.clear()
+
+
 def navigate_to(page_name):
     # Streamlit executes button callbacks before rerunning the script, so the
     # radio widget state is updated before the widget is instantiated again.
@@ -587,16 +598,7 @@ with st.sidebar:
     st.divider()
     st.caption("SIGNED IN AS")
     st.caption(user_email or "Account")
-    if st.button("Log out", use_container_width=True):
-        try:
-            supabase.auth.sign_out()
-        except Exception:
-            pass
-        st.session_state.user = None
-        st.session_state.recovery_mode = False
-        st.session_state.auth_code_handled = False
-        st.session_state.supabase_client = None
-        st.rerun()
+    st.button("Log out", use_container_width=True, on_click=logout_user)
     st.caption("Your research is associated with your account. Database access policies must also be enabled by the app owner.")
 
 # ---------- Overview ----------
@@ -1514,16 +1516,7 @@ elif page == "Account":
     st.write("Manage your ProductPulse session.")
     st.text_input("Signed-in email", value=user_email or "", disabled=True)
     st.info("Your account uses Supabase authentication. To keep customer data private, row-level security must be enabled on both database tables.")
-    if st.button("Log out", type="primary"):
-        try:
-            supabase.auth.sign_out()
-        except Exception:
-            pass
-        st.session_state.user = None
-        st.session_state.recovery_mode = False
-        st.session_state.auth_code_handled = False
-        st.session_state.supabase_client = None
-        st.rerun()
+    st.button("Log out", type="primary", on_click=logout_user)
 
 # ---------- Footer ----------
 st.divider()
