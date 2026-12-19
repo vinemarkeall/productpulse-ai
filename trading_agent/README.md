@@ -9,7 +9,7 @@ Standalone Python process (not a website) for experimental TQQQ and SQQQ paper t
 - $1 planned risk per trade, $4 realized daily loss guard, $35 max position notional, one open position, no overnight positions.
 - Every entry targets 3R (three times the planned stop distance).
 - Entries are disabled until backtest.py writes a strategy that passes the historical holdout checks.
-- Stops are simulated from 5-minute candles; stop-first if stop and target are both touched in one candle.
+- Stops are simulated from 1-minute candles; stop-first if stop and target are both touched in one candle.
 - Yahoo Finance via yfinance is unofficial and may be delayed, incomplete, revised, or rate-limited.
 
 TQQQ and SQQQ are daily-reset leveraged ETFs. Their returns can diverge substantially from three times or the inverse of the Nasdaq-100's return over periods longer than one day, and they can move sharply. A 3:1 target does not guarantee that actual losses are capped at $1: gaps and fills can exceed the planned stop.
@@ -46,6 +46,6 @@ Stop continuous mode with Ctrl+C. Keep the computer awake and connected. SQLite 
 
 ## What is tested and what is not
 
-Backtest estimates include an 8-basis-point cost allowance per side and a conservative stop-first assumption when both barriers are touched. This is still a simplified bar-based simulation: it cannot reproduce queue position, intrabar price path, market impact, halts, gaps, or broker fills. Historical 5-minute availability is limited by the data provider, and the expanding-window folds are still limited by the short 60-day 5-minute data history and may not represent all market regimes. Passing the screen is not proof of an edge.
+Backtest estimates include an 8-basis-point cost allowance per side and a conservative stop-first assumption when both barriers are touched. This is still a simplified bar-based simulation: it cannot reproduce queue position, intrabar price path, market impact, halts, gaps, or broker fills. Historical 1-minute availability is limited by the data provider, and the expanding-window folds are still limited by the very short 7-day 1-minute data history and may not represent all market regimes. Passing the screen is not proof of an edge.
 
 The online classifier remains experimental and learns a three-bar direction label; it does not yet learn the full stop/target outcome. Strategy selection is separate from that classifier. Review paper results across multiple market regimes and a large sample before considering any live trading. No profit is promised.
