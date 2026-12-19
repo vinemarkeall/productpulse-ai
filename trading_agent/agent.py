@@ -241,8 +241,10 @@ def maybe_open(model: SGDClassifier, symbol: str, row: pd.Series, ts: str) -> No
         return
     if now_ny().time() < dtime(9, 45) or now_ny().time() >= dtime(15, 30):
         return
-    if daily_pnl() <= -DAILY_STOP:
-        logging.warning("Daily loss limit reached; no more entries today")
+    # Reserve one full trade-risk unit so a new trade cannot knowingly push
+    # realized P&L past the daily loss cap if its stop is hit.
+    if daily_pnl() <= -(DAILY_STOP - RISK_PER_TRADE):
+        logging.warning("Daily loss buffer reached; no more entries today")
         return
     vector = row[FEATURES]
     if vector.isna().any():
@@ -284,10 +286,10 @@ def process_symbol(model: SGDClassifier, symbol: str, raw: pd.DataFrame) -> None
     if get_last_seen(symbol) == ts:
         return
     # Resolve earlier predictions only after three later completed bars exist.
+    record_bar(symbol, ts, row)
     trained = learn_resolved(model, symbol, ts, float(row.close))
     if trained:
         logging.info("Model learned %s newly resolved %s examples", trained, symbol)
-    record_bar(symbol, ts, row)
     clean = row[FEATURES]
     if clean.notna().all():
         with sqlite3.connect(DB_PATH) as con:
