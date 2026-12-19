@@ -1461,12 +1461,12 @@ elif page == "Plans & billing":
                 try:
                     st.session_state.checkout_url = create_checkout(monthly_price_id)
                 except Exception as exc:
-                    st.error(f"Checkout could not be created: {exc}")
+                    st.error("Checkout could not be created. Please try again later or contact ProductPulse support.")
             if annual_price_id and st.button("Choose annual Premium", use_container_width=True):
                 try:
                     st.session_state.checkout_url = create_checkout(annual_price_id)
                 except Exception as exc:
-                    st.error(f"Checkout could not be created: {exc}")
+                    st.error("Checkout could not be created. Please try again later or contact ProductPulse support.")
             if st.session_state.checkout_url:
                 st.link_button("Continue to secure Stripe checkout", st.session_state.checkout_url, use_container_width=True)
         if st.query_params.get("checkout") == "success":
