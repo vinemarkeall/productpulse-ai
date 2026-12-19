@@ -71,14 +71,13 @@ def main():
         result={"approved":False,"reward_risk":REWARD_RISK,"note":"Insufficient qualifying training trades; entries disabled."}
         (ROOT/"strategy.json").write_text(json.dumps(result,indent=2))
         raise SystemExit("No strategy had 20 training trades; paper entries remain disabled.")
-    candidates.sort(key=lambda z:z[0],reverse=True); best=None
-    for _,p,tm in candidates[:10]:
-        test=[]
-        for df in raw.values():
-            cut=int(len(df)*0.65); test.extend(simulate(features(df.iloc[cut:],p),p))
-        vm=metrics(test)
-        if best is None or vm["net_r"]>best[0]: best=(vm["net_r"],p,tm,vm)
-    _,p,tm,vm=best
+    # Select only on the training segment. Touch the holdout exactly once.
+    candidates.sort(key=lambda z:z[0],reverse=True)
+    _,p,tm=candidates[0]
+    test=[]
+    for df in raw.values():
+        cut=int(len(df)*0.65); test.extend(simulate(features(df.iloc[cut:],p),p))
+    vm=metrics(test)
     approved=vm["trades"]>=12 and vm["net_r"]>0 and vm["profit_factor"]>=1.10 and vm["max_drawdown_r"]<=12
     result={**p,"approved":bool(approved),"reward_risk":REWARD_RISK,"train_metrics":tm,
             "test_metrics":vm,"cost_bps_per_side":COST_BPS_PER_SIDE,
