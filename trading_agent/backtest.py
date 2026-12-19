@@ -9,10 +9,10 @@ import yfinance as yf
 ROOT = Path(__file__).resolve().parent
 SYMBOLS = ("TQQQ", "SQQQ")
 COST_BPS_PER_SIDE = 8.0
-MAX_HOLD_BARS = 20
+MAX_HOLD_BARS = 60
 REWARD_RISK = 3.0
 def download(symbol):
-    df = yf.download(symbol, period="60d", interval="5m", auto_adjust=True, progress=False, threads=False)
+    df = yf.download(symbol, period="7d", interval="1m", auto_adjust=True, progress=False, threads=False)
     if df is None or df.empty: raise RuntimeError(f"No historical data for {symbol}")
     if isinstance(df.columns, pd.MultiIndex): df.columns = df.columns.get_level_values(0)
     df.columns = [str(c).lower() for c in df.columns]
