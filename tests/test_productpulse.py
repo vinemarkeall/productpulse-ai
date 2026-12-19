@@ -371,3 +371,13 @@ def test_stripe_checkout_errors_do_not_expose_provider_details():
     assert 'st.error(f"Checkout could not be created: {exc}")' not in source
     safe_message = "Checkout could not be created. Please try again later or contact ProductPulse support."
     assert source.count(safe_message) == 2
+
+
+
+def test_logout_clears_account_specific_session_and_widget_state():
+    source = (ROOT / "app.py").read_text(encoding="utf-8")
+    assert "def logout_user():" in source
+    assert "st.session_state.clear()" in source
+    assert 'st.button("Log out", use_container_width=True, on_click=logout_user)' in source
+    assert 'st.button("Log out", type="primary", on_click=logout_user)' in source
+    assert "st.session_state.checkout_url = None" not in source
