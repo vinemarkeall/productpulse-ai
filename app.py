@@ -49,7 +49,11 @@ st.markdown(
     .pp-card h3 { margin: 0 0 .35rem; font-size: 1.02rem; }
     .pp-card p { color: var(--pp-muted); margin: 0; font-size: .92rem; }
     .pp-step { color: var(--pp-blue); font-weight: 800; font-size: .78rem; letter-spacing: .08em; }
-    div.stButton > button, div.stDownloadButton > button, div.stLinkButton > a { border-radius: 11px; font-weight: 700; min-height: 2.7rem; border-color: var(--pp-blue); }\n    div.stButton > button[kind="primary"], div.stFormSubmitButton > button[kind="primary"] { background: var(--pp-blue) !important; color: #fff !important; border: 1px solid var(--pp-blue) !important; }\n    div.stButton > button[kind="primary"]:hover, div.stFormSubmitButton > button[kind="primary"]:hover { background: var(--pp-blue-hover) !important; border-color: var(--pp-blue-hover) !important; }\n    [data-testid="stSidebar"] { background: linear-gradient(180deg, rgba(16,37,68,.055), transparent 260px); }\n    [data-testid="stSidebar"] h2 { color: var(--pp-navy); }
+    div.stButton > button, div.stDownloadButton > button, div.stLinkButton > a { border-radius: 11px; font-weight: 700; min-height: 2.7rem; border-color: var(--pp-blue); }
+    div.stButton > button[kind="primary"], div.stFormSubmitButton > button[kind="primary"] { background: var(--pp-blue) !important; color: #fff !important; border: 1px solid var(--pp-blue) !important; }
+    div.stButton > button[kind="primary"]:hover, div.stFormSubmitButton > button[kind="primary"]:hover { background: var(--pp-blue-hover) !important; border-color: var(--pp-blue-hover) !important; }
+    [data-testid="stSidebar"] { background: linear-gradient(180deg, rgba(16,37,68,.055), transparent 260px); }
+    [data-testid="stSidebar"] h2 { color: var(--pp-navy); }
     div[data-testid="stForm"] { border: 1px solid var(--pp-border); border-radius: 15px; padding: 1rem; }
     /* Clear keyboard focus and consistent form controls. */
     button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible, [role="combobox"]:focus-visible {
@@ -664,13 +668,13 @@ elif page == "Research":
     st.title("Product research")
     st.write("Build a practical snapshot of competition, demand signals, and estimated unit economics.")
     with st.form("product_form"):
-        product_entry = st.text_input("What product are you researching?", value=st.session_state.active_product, placeholder="Example: walking pad")
+        product_entry = st.text_input("What product are you researching?", value=st.session_state.active_product[:120], placeholder="Example: walking pad", max_chars=120)
         start_research = st.form_submit_button("Open research workspace", type="primary")
     if start_research:
         if not product_entry.strip():
             st.warning("Enter a product name to begin.")
         else:
-            st.session_state.active_product = product_entry.strip()
+            st.session_state.active_product = product_entry.strip()[:120]
             st.rerun()
 
     product = st.session_state.active_product.strip()
@@ -693,7 +697,7 @@ elif page == "Research":
     st.subheader("Competitor tracker")
     st.caption("Add details from listings you personally reviewed. ProductPulse does not automatically verify marketplace prices, ratings, or sales.")
     with st.form("competitor_form", clear_on_submit=True):
-        brand = st.text_input("Competitor brand or seller")
+        brand = st.text_input("Competitor brand or seller", max_chars=100)
         cc1, cc2 = st.columns(2)
         with cc1:
             competitor_price = st.number_input("Listing price ($)", min_value=0.0, value=0.0, step=0.50)
@@ -824,8 +828,8 @@ elif page == "Research":
 
     # ---------- Export and save ----------
     st.subheader("Organize this research")
-    research_group = st.text_input("Research group / tag (optional)", placeholder="e.g. Fitness, Home, Seasonal", key="research_group_tag")
-    research_notes = st.text_area("Your research notes (optional)", placeholder="Supplier follow-up, customer feedback, open questions…", key="research_notes_text", height=80)
+    research_group = st.text_input("Research group / tag (optional)", placeholder="e.g. Fitness, Home, Seasonal", max_chars=60, key="research_group_tag")
+    research_notes = st.text_area("Your research notes (optional)", placeholder="Supplier follow-up, customer feedback, open questions…", key="research_notes_text", height=80, max_chars=1500)
     report_data = {
         "research_date": str(date.today()), "product": product,
         "research_group": research_group.strip()[:60], "research_notes": research_notes.strip()[:1500],
@@ -1072,7 +1076,7 @@ elif page == "Product watchlist":
     else:
         st.subheader("Add a product to your watchlist")
         with st.form("watchlist_add_form", clear_on_submit=True):
-            watch_product = st.text_input("Product or product idea", placeholder="Example: compact walking pad")
+            watch_product = st.text_input("Product or product idea", placeholder="Example: compact walking pad", max_chars=120)
             watch_target = st.number_input("Target price to watch (optional, USD)", min_value=0.0, value=0.0, step=1.0)
             watch_notes = st.text_area("Notes (optional)", placeholder="Why it interests you, supplier to check, next research step…", max_chars=1000)
             watch_submit = st.form_submit_button("Add to watchlist", type="primary", use_container_width=True)
@@ -1240,7 +1244,7 @@ elif page == "Product comparison":
 
     with st.form("comparison_candidate_form", clear_on_submit=True):
         st.subheader("Add a product candidate")
-        candidate_name = st.text_input("Product name", placeholder="Example: compact walking pad")
+        candidate_name = st.text_input("Product name", placeholder="Example: compact walking pad", max_chars=120)
         a1, a2, a3 = st.columns(3)
         with a1:
             candidate_price = st.number_input("Expected selling price (USD)", min_value=0.0, value=0.0, step=1.0)
