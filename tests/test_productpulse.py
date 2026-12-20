@@ -381,3 +381,18 @@ def test_logout_clears_account_specific_session_and_widget_state():
     assert 'st.button("Log out", use_container_width=True, on_click=logout_user)' in source
     assert 'st.button("Log out", type="primary", on_click=logout_user)' in source
     assert "st.session_state.checkout_url = None" not in source
+
+
+
+def test_research_inputs_are_bounded_and_stylesheet_newlines_are_valid():
+    source = (ROOT / "app.py").read_text(encoding="utf-8")
+    stylesheet = source.split("<style>", 1)[1].split("</style>", 1)[0]
+
+    assert r"\\n" not in stylesheet
+    assert 'value=st.session_state.active_product[:120]' in source
+    assert 'st.session_state.active_product = product_entry.strip()[:120]' in source
+    assert 'brand = st.text_input("Competitor brand or seller", max_chars=100)' in source
+    assert 'max_chars=60, key="research_group_tag"' in source
+    assert 'height=80, max_chars=1500)' in source
+    assert 'candidate_name = st.text_input("Product name", placeholder="Example: compact walking pad", max_chars=120)' in source
+    assert 'watch_product = st.text_input("Product or product idea", placeholder="Example: compact walking pad", max_chars=120)' in source
