@@ -388,7 +388,7 @@ def test_research_inputs_are_bounded_and_stylesheet_newlines_are_valid():
     source = (ROOT / "app.py").read_text(encoding="utf-8")
     stylesheet = source.split("<style>", 1)[1].split("</style>", 1)[0]
 
-    assert r"\\n" not in stylesheet
+    assert r"\n" not in stylesheet
     assert 'value=st.session_state.active_product[:120]' in source
     assert 'st.session_state.active_product = product_entry.strip()[:120]' in source
     assert 'brand = st.text_input("Competitor brand or seller", max_chars=100)' in source
