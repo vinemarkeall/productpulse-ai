@@ -402,4 +402,5 @@ def test_github_actions_use_read_only_repository_permissions():
     for workflow_name in ("ci.yml", "python-check.yml"):
         workflow = (ROOT / ".github" / "workflows" / workflow_name).read_text(encoding="utf-8")
         assert "permissions:\n  contents: read\n" in workflow
+        assert "uses: actions/checkout@v4\n        with:\n          persist-credentials: false" in workflow
 
