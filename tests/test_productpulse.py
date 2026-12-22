@@ -404,3 +404,20 @@ def test_github_actions_use_read_only_repository_permissions():
         assert "permissions:\n  contents: read\n" in workflow
         assert "uses: actions/checkout@v4\n        with:\n          persist-credentials: false" in workflow
 
+
+def test_comparison_candidates_require_explicit_review_of_both_ratings():
+    source = (ROOT / "app.py").read_text(encoding="utf-8")
+    assert "missing_comparison_assessments(" in source
+    assert "demand_reviewed, competition_reviewed" in source
+    assert "I reviewed the available demand signals and intentionally selected this rating." in source
+    assert "I reviewed competing listings and intentionally selected this rating." in source
+    assert "Before saving, review the available " in source
+
+
+def test_missing_comparison_assessments_reports_only_unconfirmed_inputs():
+    from productpulse_logic import missing_comparison_assessments
+
+    assert missing_comparison_assessments(False, False) == ["demand", "competition"]
+    assert missing_comparison_assessments(True, False) == ["competition"]
+    assert missing_comparison_assessments(False, True) == ["demand"]
+    assert missing_comparison_assessments(True, True) == []
