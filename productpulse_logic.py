@@ -123,3 +123,13 @@ def safe_csv_export(dataframe):
             safe_row[column] = _spreadsheet_safe_text(value)
         writer.writerow(safe_row)
     return output.getvalue()
+
+
+def missing_comparison_assessments(demand_reviewed, competition_reviewed):
+    """Return the research ratings that have not been explicitly reviewed."""
+    missing = []
+    if not demand_reviewed:
+        missing.append("demand")
+    if not competition_reviewed:
+        missing.append("competition")
+    return missing
