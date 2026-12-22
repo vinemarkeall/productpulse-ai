@@ -13,7 +13,7 @@ from pytrends.request import TrendReq
 from supabase import create_client
 from stripe import StripeClient
 from openai import OpenAI
-from productpulse_logic import calculate_unit_economics, safe_csv_export
+from productpulse_logic import calculate_unit_economics, missing_comparison_assessments, safe_csv_export
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import letter
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
@@ -1262,16 +1262,41 @@ elif page == "Product comparison":
             candidate_other_costs = st.number_input("Other variable costs per sale (USD)", min_value=0.0, value=0.0, step=1.0)
         b1, b2 = st.columns(2)
         with b1:
-            candidate_demand = st.slider("Your demand research rating", 0, 100, 50, 5, help="Your own assessment from keyword research, trend direction, reviews, and customer evidence. This is not measured sales.")
+            candidate_demand = st.slider(
+                "Demand research rating (0–100; 50 = neutral)",
+                0, 100, 50, 5,
+                help="Your assessment of available keyword, trend, review, and customer evidence. This is not measured sales.",
+            )
+            demand_reviewed = st.checkbox(
+                "I reviewed the available demand signals and intentionally selected this rating.",
+                value=False,
+            )
         with b2:
-            candidate_competition = st.slider("How favorable is the competition?", 0, 100, 50, 5, help="Your judgment after reviewing competing listings. Higher means more favorable.")
+            candidate_competition = st.slider(
+                "Competition favorability rating (0–100; 50 = neutral)",
+                0, 100, 50, 5,
+                help="Your judgment after reviewing competing listings. Higher means more favorable.",
+            )
+            competition_reviewed = st.checkbox(
+                "I reviewed competing listings and intentionally selected this rating.",
+                value=False,
+            )
         add_candidate = st.form_submit_button("Add to comparison", type="primary", use_container_width=True)
 
     if add_candidate:
+        missing_assessments = missing_comparison_assessments(
+            demand_reviewed, competition_reviewed
+        )
         if not candidate_name.strip():
             st.warning("Enter a product name.")
         elif candidate_price <= 0 or candidate_supplier <= 0:
             st.warning("Enter a selling price and supplier cost greater than zero.")
+        elif missing_assessments:
+            st.warning(
+                "Before saving, review the available "
+                + " and ".join(missing_assessments)
+                + " information and intentionally select each rating."
+            )
         elif len(candidates) >= comparison_limit:
             st.warning(f"Your current plan allows {comparison_limit} comparison candidates. Premium unlocks up to 8 products at once.")
             st.button("Explore Premium comparisons", type="primary", on_click=navigate_to, args=("Plans & billing",), key="comparison_upgrade_limit")
