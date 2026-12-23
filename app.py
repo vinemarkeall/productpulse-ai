@@ -13,7 +13,7 @@ from pytrends.request import TrendReq
 from supabase import create_client
 from stripe import StripeClient
 from openai import OpenAI
-from productpulse_logic import calculate_unit_economics, missing_comparison_assessments, safe_csv_export
+from productpulse_logic import calculate_opportunity_estimate, calculate_unit_economics, missing_comparison_assessments, safe_csv_export
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import letter
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
@@ -804,27 +804,43 @@ elif page == "Research":
     st.subheader("Opportunity assessment")
     st.caption("This score is a transparent planning heuristic based partly on your own assessment. It is not a validated market forecast.")
     competition_score = st.slider("How attractive does the competitive landscape look?", min_value=0, max_value=100, value=50, help="Your judgment after reviewing listings. Higher means you believe the opportunity is more attractive.")
-    score_inputs = []
-    score_weights = []
-    if not trend_series.empty:
-        score_inputs.append(float(trends_score))
-        score_weights.append(0.30)
-    if calculator_ready:
-        score_inputs.append(max(0, min(100, margin * 2)))
-        score_weights.append(0.35)
-    score_inputs.append(float(competition_score))
-    score_weights.append(0.20)
-    if avg_price is not None and selling_price > 0:
-        price_score = max(0, min(100, int(50 + ((avg_price - selling_price) / selling_price) * 100)))
-        score_inputs.append(float(price_score))
-        score_weights.append(0.15)
-    if len(score_inputs) >= 2:
-        opportunity_score = int(round(sum(v * w for v, w in zip(score_inputs, score_weights)) / sum(score_weights)))
+    competition_review_fingerprint = hashlib.sha256(
+        json.dumps(
+            {"product": product, "competitors": saved_competitors, "rating": competition_score},
+            sort_keys=True,
+            default=str,
+        ).encode("utf-8")
+    ).hexdigest()[:16]
+    competition_reviewed = st.checkbox(
+        "I reviewed the available competing listings and intentionally selected this rating.",
+        key=f"research_competition_reviewed_{competition_review_fingerprint}",
+    )
+    if not competition_reviewed:
+        st.caption("This competition rating is excluded from the opportunity estimate until you confirm the review.")
+
+    opportunity = calculate_opportunity_estimate(
+        trends_interest=trends_score if not trend_series.empty else None,
+        estimated_margin_percent=margin if calculator_ready else None,
+        competition_assessment=competition_score if competition_reviewed else None,
+        average_competitor_price=avg_price,
+        selling_price=selling_price,
+    )
+    opportunity_score = opportunity["score"]
+    if opportunity_score is not None:
         st.metric("Experimental opportunity estimate", f"{opportunity_score}/100")
-        st.caption(f"Based on {len(score_inputs)} available signals. Missing signals are excluded and remaining weights are rescaled; this is still a planning heuristic, not a market forecast.")
+        signal_caption = (
+            f"Based on {opportunity['signal_count']} available signals: "
+            f"{', '.join(opportunity['signals'])}. Missing signals are excluded and remaining weights are rescaled; "
+            "this is still a planning heuristic, not a market forecast."
+        )
+        if not competition_reviewed:
+            signal_caption += " Your competition rating is excluded until you confirm the review."
+        st.caption(signal_caption)
     else:
-        opportunity_score = None
-        st.info("Not enough usable information to calculate an opportunity estimate yet. Add real cost inputs and competitor listings, and try the demand signal again.")
+        if not competition_reviewed:
+            st.info("Review the available competing listings and confirm your rating. An opportunity estimate appears only when at least two usable signals are available.")
+        else:
+            st.info("Not enough usable information to calculate an opportunity estimate yet. Add real cost inputs and competitor listings, and try the demand signal again.")
 
     # ---------- Export and save ----------
     st.subheader("Organize this research")
@@ -846,7 +862,8 @@ elif page == "Research":
         "competitors_entered": len(competitors),
         "average_entered_competitor_price": round(avg_price, 2) if avg_price is not None else None,
         "google_trends_interest": trends_score if not trend_series.empty else None,
-        "competitive_assessment": competition_score,
+        "competitive_assessment": competition_score if competition_reviewed else None,
+        "competitive_assessment_reviewed": bool(competition_reviewed),
         "experimental_opportunity_estimate": opportunity_score,
         "data_status": (
             "Marketplace information is manually entered; Google Trends is relative search interest, not sales volume. "
@@ -858,6 +875,11 @@ elif page == "Research":
             + (
                 "Google Trends data was unavailable for this research phrase. "
                 if trend_series.empty
+                else ""
+            )
+            + (
+                "The competitive assessment was excluded because its review was not confirmed. "
+                if not competition_reviewed
                 else ""
             )
             + (
