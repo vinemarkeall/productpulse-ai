@@ -222,7 +222,7 @@ def test_unit_economics_rejects_invalid_target_margin():
 def test_reports_mark_unavailable_signals_as_unavailable_not_zero():
     source = (ROOT / "app.py").read_text(encoding="utf-8")
     assert '"google_trends_interest": trends_score if not trend_series.empty else None' in source
-    assert "opportunity_score = None" in source
+    assert 'opportunity_score = opportunity["score"]' in source
     assert '"total_variable_cost_per_sale": round(total_unit_cost, 2) if calculator_ready else None' in source
     assert '"estimated_profit": round(profit, 2) if calculator_ready else None' in source
 
