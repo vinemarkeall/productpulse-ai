@@ -9,7 +9,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from productpulse_logic import calculate_unit_economics, safe_csv_export
+from productpulse_logic import calculate_opportunity_estimate, calculate_unit_economics, safe_csv_export
 
 
 def test_streamlit_app_compiles():
@@ -421,3 +421,50 @@ def test_missing_comparison_assessments_reports_only_unconfirmed_inputs():
     assert missing_comparison_assessments(True, False) == ["competition"]
     assert missing_comparison_assessments(False, True) == ["demand"]
     assert missing_comparison_assessments(True, True) == []
+
+
+
+def test_unreviewed_competition_rating_is_excluded_from_opportunity_estimate():
+    result = calculate_opportunity_estimate(
+        trends_interest=80,
+        estimated_margin_percent=30,
+        competition_assessment=None,
+    )
+
+    assert result["score"] == 69
+    assert result["signal_count"] == 2
+    assert result["signals"] == ["demand", "unit_economics"]
+
+
+def test_opportunity_estimate_requires_at_least_two_available_signals():
+    result = calculate_opportunity_estimate(
+        trends_interest=80,
+        competition_assessment=None,
+    )
+
+    assert result == {
+        "score": None,
+        "signal_count": 1,
+        "signals": ["demand"],
+    }
+
+
+def test_reviewed_competition_rating_can_contribute_to_opportunity_estimate():
+    result = calculate_opportunity_estimate(
+        trends_interest=80,
+        estimated_margin_percent=30,
+        competition_assessment=50,
+    )
+
+    assert result["score"] == 65
+    assert result["signal_count"] == 3
+    assert result["signals"] == ["demand", "unit_economics", "competition"]
+
+
+def test_research_opportunity_score_requires_explicit_competition_review():
+    source = (ROOT / "app.py").read_text(encoding="utf-8")
+
+    assert "research_competition_reviewed_" in source
+    assert "competition_assessment=competition_score if competition_reviewed else None" in source
+    assert '"competitive_assessment": competition_score if competition_reviewed else None' in source
+    assert '"competitive_assessment_reviewed": bool(competition_reviewed)' in source
