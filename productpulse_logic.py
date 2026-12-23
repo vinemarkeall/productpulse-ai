@@ -133,3 +133,66 @@ def missing_comparison_assessments(demand_reviewed, competition_reviewed):
     if not competition_reviewed:
         missing.append("competition")
     return missing
+
+
+def calculate_opportunity_estimate(
+    trends_interest=None,
+    estimated_margin_percent=None,
+    competition_assessment=None,
+    average_competitor_price=None,
+    selling_price=None,
+):
+    """Calculate a transparent weighted planning score from available signals.
+
+    A competition rating is included only when the caller has confirmed that
+    the underlying listings were reviewed. Missing signals are excluded and
+    the remaining weights are rescaled. Fewer than two signals produce no score.
+    """
+    signals = []
+
+    if trends_interest is not None:
+        value = float(trends_interest)
+        if not isfinite(value) or not 0 <= value <= 100:
+            raise ValueError("trends_interest must be between 0 and 100")
+        signals.append((value, 0.30, "demand"))
+
+    if estimated_margin_percent is not None:
+        value = float(estimated_margin_percent)
+        if not isfinite(value):
+            raise ValueError("estimated_margin_percent must be finite")
+        signals.append((max(0.0, min(100.0, value * 2)), 0.35, "unit_economics"))
+
+    if competition_assessment is not None:
+        value = float(competition_assessment)
+        if not isfinite(value) or not 0 <= value <= 100:
+            raise ValueError("competition_assessment must be between 0 and 100")
+        signals.append((value, 0.20, "competition"))
+
+    if average_competitor_price is not None and selling_price is not None:
+        average_price = float(average_competitor_price)
+        own_price = float(selling_price)
+        if not isfinite(average_price) or average_price < 0:
+            raise ValueError("average_competitor_price must be finite and non-negative")
+        if not isfinite(own_price) or own_price < 0:
+            raise ValueError("selling_price must be finite and non-negative")
+        if average_price > 0 and own_price > 0:
+            price_score = max(
+                0.0,
+                min(100.0, 50.0 + ((average_price - own_price) / own_price) * 100.0),
+            )
+            signals.append((price_score, 0.15, "price_position"))
+
+    if len(signals) < 2:
+        return {
+            "score": None,
+            "signal_count": len(signals),
+            "signals": [name for _, _, name in signals],
+        }
+
+    weighted_total = sum(value * weight for value, weight, _ in signals)
+    total_weight = sum(weight for _, weight, _ in signals)
+    return {
+        "score": int(round(weighted_total / total_weight)),
+        "signal_count": len(signals),
+        "signals": [name for _, _, name in signals],
+    }
