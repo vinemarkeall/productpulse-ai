@@ -13,7 +13,7 @@ from pytrends.request import TrendReq
 from supabase import create_client
 from stripe import StripeClient
 from openai import OpenAI
-from productpulse_logic import calculate_opportunity_estimate, calculate_unit_economics, missing_comparison_assessments, safe_csv_export
+from productpulse_logic import calculate_opportunity_estimate, calculate_unit_economics, comparison_score_label, missing_comparison_assessments, safe_csv_export
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import letter
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
@@ -1384,9 +1384,13 @@ elif page == "Product comparison":
         st.dataframe(comparison_df, use_container_width=True, hide_index=True)
         st.caption("Planning score weights: estimated margin 40%, your demand rating 30%, your competition rating 20%, and competitor price positioning 10% when entered. Missing competitor pricing is excluded and remaining weights are rescaled. This is a prioritization aid, not a forecast.")
         best = comparison_df.iloc[0]
-        st.metric("Highest current planning score", str(best["Product"]), f'{int(best["Planning score (/100)"])}/100')
+        st.metric(
+            comparison_score_label(len(comparison_df)),
+            str(best["Product"]),
+            f'{int(best["Planning score (/100)"])}/100',
+        )
         if len(comparison_df) < 2:
-            st.info("Add another product to make a meaningful side-by-side comparison.")
+            st.info("Add another product to make a meaningful side-by-side comparison. This single-product score is not a ranking.")
         else:
             st.bar_chart(comparison_df.set_index("Product")[["Planning score (/100)"]])
         st.download_button(
