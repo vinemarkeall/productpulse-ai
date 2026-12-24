@@ -398,11 +398,12 @@ def test_research_inputs_are_bounded_and_stylesheet_newlines_are_valid():
     assert 'watch_product = st.text_input("Product or product idea", placeholder="Example: compact walking pad", max_chars=120)' in source
 
 
-def test_github_actions_use_read_only_repository_permissions():
+def test_github_actions_use_read_only_permissions_and_node24_actions():
     for workflow_name in ("ci.yml", "python-check.yml"):
         workflow = (ROOT / ".github" / "workflows" / workflow_name).read_text(encoding="utf-8")
         assert "permissions:\n  contents: read\n" in workflow
-        assert "uses: actions/checkout@v4\n        with:\n          persist-credentials: false" in workflow
+        assert "uses: actions/checkout@v7\n        with:\n          persist-credentials: false" in workflow
+        assert "uses: actions/setup-python@v7" in workflow
 
 
 def test_comparison_candidates_require_explicit_review_of_both_ratings():
