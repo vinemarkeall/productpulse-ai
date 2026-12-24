@@ -196,3 +196,12 @@ def calculate_opportunity_estimate(
         "signal_count": len(signals),
         "signals": [name for _, _, name in signals],
     }
+
+
+def comparison_score_label(candidate_count):
+    """Avoid presenting a single candidate's score as a comparative winner."""
+    return (
+        "Highest current planning score"
+        if candidate_count >= 2
+        else "Current planning score (not ranked)"
+    )
