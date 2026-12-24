@@ -9,7 +9,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from productpulse_logic import calculate_opportunity_estimate, calculate_unit_economics, safe_csv_export
+from productpulse_logic import calculate_opportunity_estimate, calculate_unit_economics, comparison_score_label, safe_csv_export
 
 
 def test_streamlit_app_compiles():
@@ -468,3 +468,14 @@ def test_research_opportunity_score_requires_explicit_competition_review():
     assert "competition_assessment=competition_score if competition_reviewed else None" in source
     assert '"competitive_assessment": competition_score if competition_reviewed else None' in source
     assert '"competitive_assessment_reviewed": bool(competition_reviewed)' in source
+
+
+
+def test_single_product_comparison_is_not_labeled_as_highest_ranked():
+    assert comparison_score_label(0) == "Current planning score (not ranked)"
+    assert comparison_score_label(1) == "Current planning score (not ranked)"
+    assert comparison_score_label(2) == "Highest current planning score"
+
+    source = (ROOT / "app.py").read_text(encoding="utf-8")
+    assert "comparison_score_label(len(comparison_df))" in source
+    assert "This single-product score is not a ranking." in source
