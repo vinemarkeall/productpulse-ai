@@ -391,8 +391,8 @@ def test_research_inputs_are_bounded_and_stylesheet_newlines_are_valid():
     assert r"\n" not in stylesheet
     assert 'value=st.session_state.active_product[:120]' in source
     assert 'st.session_state.active_product = product_entry.strip()[:120]' in source
-    assert 'brand = st.text_input("Competitor brand or seller", max_chars=100)' in source
-    assert 'max_chars=60, key="research_group_tag"' in source
+    assert 'brand = st.text_input("Competitor brand or seller", max_chars=100, key=research_key("competitor_brand"))' in source
+    assert 'max_chars=60, key=research_key("research_group_tag")' in source
     assert 'height=80, max_chars=1500)' in source
     assert 'candidate_name = st.text_input("Product name", placeholder="Example: compact walking pad", max_chars=120)' in source
     assert 'watch_product = st.text_input("Product or product idea", placeholder="Example: compact walking pad", max_chars=120)' in source
