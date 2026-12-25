@@ -970,11 +970,12 @@ elif page == "Research":
         ai_payload_fingerprint = hashlib.sha256(
             json.dumps(ai_payload, sort_keys=True, default=str).encode("utf-8")
         ).hexdigest()
+        ai_consent_key = research_widget_key(product, f"ai_data_consent_{ai_payload_fingerprint[:12]}")
         with st.form("ai_review_consent_form", clear_on_submit=True):
             ai_data_consent = st.checkbox(
                 "I understand this request sends my current product research (including notes, price/cost assumptions, and available Google Trends data) plus manually entered competitor observations to OpenAI's API.",
                 value=False,
-                key=research_key("ai_data_consent"),
+                key=ai_consent_key,
             )
             st.caption("ProductPulse does not add your account email, password, or payment details to this AI request. Do not put personal or confidential information in research notes. See the draft privacy notice under Legal & support.")
             generate_ai_review = st.form_submit_button(
