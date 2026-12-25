@@ -13,7 +13,7 @@ from pytrends.request import TrendReq
 from supabase import create_client
 from stripe import StripeClient
 from openai import OpenAI
-from productpulse_logic import calculate_opportunity_estimate, calculate_unit_economics, comparison_score_label, missing_comparison_assessments, safe_csv_export
+from productpulse_logic import calculate_opportunity_estimate, calculate_unit_economics, comparison_score_label, missing_comparison_assessments, research_widget_key, safe_csv_export
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import letter
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
@@ -683,7 +683,12 @@ elif page == "Research":
         st.stop()
 
     encoded = quote_plus(product)
+
+    def research_key(field):
+        return research_widget_key(product, field)
+
     st.markdown(f'<div class="pp-card" style="margin:.8rem 0 1rem"><div class="pp-section-label">ACTIVE RESEARCH</div><h3 style="font-size:1.25rem;margin:.15rem 0">{escape(product)}</h3><p>Marketplace links open live search results. Verify listing details yourself before entering them.</p></div>', unsafe_allow_html=True)
+    st.caption("Research inputs and AI data-consent choices are kept separate for each product in this browser session. Save a report to keep a copy in your account.")
     st.markdown('<div class="pp-section-label">02 · REVIEW THE MARKET</div>', unsafe_allow_html=True)
     c1, c2, c3 = st.columns(3)
     with c1:
@@ -697,14 +702,14 @@ elif page == "Research":
     st.subheader("Competitor tracker")
     st.caption("Add details from listings you personally reviewed. ProductPulse does not automatically verify marketplace prices, ratings, or sales.")
     with st.form("competitor_form", clear_on_submit=True):
-        brand = st.text_input("Competitor brand or seller", max_chars=100)
+        brand = st.text_input("Competitor brand or seller", max_chars=100, key=research_key("competitor_brand"))
         cc1, cc2 = st.columns(2)
         with cc1:
-            competitor_price = st.number_input("Listing price ($)", min_value=0.0, value=0.0, step=0.50)
-            competitor_rating = st.number_input("Rating (0–5)", min_value=0.0, max_value=5.0, value=0.0, step=0.1)
+            competitor_price = st.number_input("Listing price ($)", min_value=0.0, value=0.0, step=0.50, key=research_key("competitor_price"))
+            competitor_rating = st.number_input("Rating (0–5)", min_value=0.0, max_value=5.0, value=0.0, step=0.1, key=research_key("competitor_rating"))
         with cc2:
-            competitor_reviews = st.number_input("Number of reviews", min_value=0, value=0, step=1)
-            marketplace = st.selectbox("Marketplace", ["Amazon", "Walmart", "Best Buy", "Other"])
+            competitor_reviews = st.number_input("Number of reviews", min_value=0, value=0, step=1, key=research_key("competitor_reviews"))
+            marketplace = st.selectbox("Marketplace", ["Amazon", "Walmart", "Best Buy", "Other"], key=research_key("competitor_marketplace"))
         add_competitor = st.form_submit_button("Save competitor", type="primary", use_container_width=True)
     if add_competitor:
         if not brand.strip() or competitor_price <= 0:
@@ -739,16 +744,16 @@ elif page == "Research":
     st.caption("Start with your own expected selling price and supplier quote. All fields begin at $0 so sample assumptions are not mistaken for your actual economics.")
     p1, p2, p3 = st.columns(3)
     with p1:
-        selling_price = st.number_input("Your selling price ($)", min_value=0.0, value=0.0, step=0.50, key="selling_price_v2")
-        product_cost = st.number_input("Product / supplier cost ($)", min_value=0.0, value=0.0, step=0.50, key="product_cost_v2")
+        selling_price = st.number_input("Your selling price ($)", min_value=0.0, value=0.0, step=0.50, key=research_key("selling_price_v2"))
+        product_cost = st.number_input("Product / supplier cost ($)", min_value=0.0, value=0.0, step=0.50, key=research_key("product_cost_v2"))
     with p2:
-        shipping = st.number_input("Shipping / fulfillment ($)", min_value=0.0, value=0.0, step=0.50, key="shipping_v2")
-        fees = st.number_input("Marketplace / payment fees ($)", min_value=0.0, value=0.0, step=0.50, key="fees_v2")
+        shipping = st.number_input("Shipping / fulfillment ($)", min_value=0.0, value=0.0, step=0.50, key=research_key("shipping_v2"))
+        fees = st.number_input("Marketplace / payment fees ($)", min_value=0.0, value=0.0, step=0.50, key=research_key("fees_v2"))
     with p3:
-        ad_cost = st.number_input("Advertising per sale ($)", min_value=0.0, value=0.0, step=0.50, key="ad_cost_v2")
-        returns_cost = st.number_input("Returns / damage allowance ($)", min_value=0.0, value=0.0, step=0.50, key="returns_cost_v2")
-    other_costs = st.number_input("Other variable costs per sale ($)", min_value=0.0, value=0.0, step=0.50, key="other_costs_v2")
-    target_margin = st.slider("Target profit margin", min_value=10, max_value=70, value=30, step=5)
+        ad_cost = st.number_input("Advertising per sale ($)", min_value=0.0, value=0.0, step=0.50, key=research_key("ad_cost_v2"))
+        returns_cost = st.number_input("Returns / damage allowance ($)", min_value=0.0, value=0.0, step=0.50, key=research_key("returns_cost_v2"))
+    other_costs = st.number_input("Other variable costs per sale ($)", min_value=0.0, value=0.0, step=0.50, key=research_key("other_costs_v2"))
+    target_margin = st.slider("Target profit margin", min_value=10, max_value=70, value=30, step=5, key=research_key("target_margin"))
     economics = calculate_unit_economics(
         selling_price=selling_price,
         product_cost=product_cost,
@@ -803,7 +808,7 @@ elif page == "Research":
     st.markdown('<div class="pp-section-label">05 · PRESSURE-TEST THE IDEA</div>', unsafe_allow_html=True)
     st.subheader("Opportunity assessment")
     st.caption("This score is a transparent planning heuristic based partly on your own assessment. It is not a validated market forecast.")
-    competition_score = st.slider("How attractive does the competitive landscape look?", min_value=0, max_value=100, value=50, help="Your judgment after reviewing listings. Higher means you believe the opportunity is more attractive.")
+    competition_score = st.slider("How attractive does the competitive landscape look?", min_value=0, max_value=100, value=50, help="Your judgment after reviewing listings. Higher means you believe the opportunity is more attractive.", key=research_key("competition_score"))
     competition_review_fingerprint = hashlib.sha256(
         json.dumps(
             {"product": product, "competitors": saved_competitors, "rating": competition_score},
@@ -844,8 +849,8 @@ elif page == "Research":
 
     # ---------- Export and save ----------
     st.subheader("Organize this research")
-    research_group = st.text_input("Research group / tag (optional)", placeholder="e.g. Fitness, Home, Seasonal", max_chars=60, key="research_group_tag")
-    research_notes = st.text_area("Your research notes (optional)", placeholder="Supplier follow-up, customer feedback, open questions…", key="research_notes_text", height=80, max_chars=1500)
+    research_group = st.text_input("Research group / tag (optional)", placeholder="e.g. Fitness, Home, Seasonal", max_chars=60, key=research_key("research_group_tag"))
+    research_notes = st.text_area("Your research notes (optional)", placeholder="Supplier follow-up, customer feedback, open questions…", key=research_key("research_notes_text"), height=80, max_chars=1500)
     report_data = {
         "research_date": str(date.today()), "product": product,
         "research_group": research_group.strip()[:60], "research_notes": research_notes.strip()[:1500],
@@ -969,6 +974,7 @@ elif page == "Research":
             ai_data_consent = st.checkbox(
                 "I understand this request sends my current product research (including notes, price/cost assumptions, and available Google Trends data) plus manually entered competitor observations to OpenAI's API.",
                 value=False,
+                key=research_key("ai_data_consent"),
             )
             st.caption("ProductPulse does not add your account email, password, or payment details to this AI request. Do not put personal or confidential information in research notes. See the draft privacy notice under Legal & support.")
             generate_ai_review = st.form_submit_button(
