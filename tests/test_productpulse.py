@@ -9,7 +9,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from productpulse_logic import calculate_opportunity_estimate, calculate_unit_economics, comparison_score_label, safe_csv_export
+from productpulse_logic import calculate_opportunity_estimate, calculate_unit_economics, comparison_score_label, research_widget_key, safe_csv_export
 
 
 def test_streamlit_app_compiles():
@@ -480,3 +480,36 @@ def test_single_product_comparison_is_not_labeled_as_highest_ranked():
     source = (ROOT / "app.py").read_text(encoding="utf-8")
     assert "comparison_score_label(len(comparison_df))" in source
     assert "This single-product score is not a ranking." in source
+
+
+
+def test_research_widget_keys_are_stable_and_scoped_to_product_and_field():
+    walking_pad_key = research_widget_key("Walking Pad", "selling_price")
+    assert walking_pad_key == research_widget_key(" walking pad ", "selling_price")
+    assert walking_pad_key != research_widget_key("Portable Blender", "selling_price")
+    assert walking_pad_key != research_widget_key("Walking Pad", "product_cost")
+    assert walking_pad_key.startswith("selling_price_")
+
+
+def test_research_page_scopes_product_specific_inputs_and_ai_consent():
+    source = (ROOT / "app.py").read_text(encoding="utf-8")
+    for field in (
+        "competitor_brand",
+        "competitor_price",
+        "competitor_rating",
+        "competitor_reviews",
+        "competitor_marketplace",
+        "selling_price_v2",
+        "product_cost_v2",
+        "shipping_v2",
+        "fees_v2",
+        "ad_cost_v2",
+        "returns_cost_v2",
+        "other_costs_v2",
+        "target_margin",
+        "competition_score",
+        "research_group_tag",
+        "research_notes_text",
+        "ai_data_consent",
+    ):
+        assert f'research_key("{field}")' in source
