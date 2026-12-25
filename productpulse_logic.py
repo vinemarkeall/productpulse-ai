@@ -5,8 +5,29 @@ tested without loading application secrets or connecting to external services.
 """
 
 import csv
+import hashlib
 from io import StringIO
 from math import isfinite
+
+
+def research_widget_key(product, field):
+    """Return a stable Streamlit widget key scoped to one product.
+
+    Product-specific assumptions and consent choices must not carry over to a
+    different product when a user switches research workspaces.
+    """
+    normalized_product = " ".join(str(product or "").strip().casefold().split())
+    field_name = str(field or "").strip()
+    if not normalized_product:
+        raise ValueError("product must not be empty")
+    if (
+        not field_name
+        or not field_name.isascii()
+        or not all(character.isalnum() or character == "_" for character in field_name)
+    ):
+        raise ValueError("field must contain only ASCII letters, numbers, or underscores")
+    digest = hashlib.sha256(normalized_product.encode("utf-8")).hexdigest()[:12]
+    return f"{field_name}_{digest}"
 
 
 def calculate_unit_economics(
