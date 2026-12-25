@@ -510,6 +510,7 @@ def test_research_page_scopes_product_specific_inputs_and_ai_consent():
         "competition_score",
         "research_group_tag",
         "research_notes_text",
-        "ai_data_consent",
     ):
         assert f'research_key("{field}")' in source
+    assert 'ai_consent_key = research_widget_key(product, f"ai_data_consent_{ai_payload_fingerprint[:12]}")' in source
+    assert "key=ai_consent_key" in source
