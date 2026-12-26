@@ -87,3 +87,20 @@ The recommended early-access offer is $14.99/month or $149.99/year. Create Strip
 ## Free early-access launch mode
 
 Keep `PUBLIC_BETA_MODE = "true"` in Streamlit secrets while inviting initial users. This keeps paid checkout hidden even if Stripe credentials are present. Do not switch it to `false` until the Stripe webhook, test checkout/cancellation, legal documents, support contact, and account-entitlement checks have all been completed. Product comparisons are stored in `public.product_comparison_candidates`; apply the current `supabase/schema.sql` to new environments so the table and account-scoped RLS policies are created.
+
+
+## Free report quota enforcement
+
+The Free plan's two-saved-reports-per-calendar-month limit is checked in the app and can also be enforced at the database boundary. The migration `supabase/migrations/20261226_enforce_free_report_quota.sql` adds a per-account insert trigger. It exempts active/trialing subscriptions and overwrites client-supplied timestamps with a database timestamp and serializes concurrent inserts for the same account so two simultaneous requests cannot both pass the final available slot.
+
+The migration creates a restricted `public.productpulse_settings` row with `public_beta_mode = true` by default. This preserves the existing beta behavior when the migration is first applied. The settings table has RLS enabled and no table privileges for `public`, `anon`, `authenticated`, or `service_role`; the trigger's owner-only function reads it.
+
+**Owner step before ending the beta:** after confirming the migration is applied, switch the Streamlit `PUBLIC_BETA_MODE` secret to `"false"` and update the database setting in the Supabase SQL Editor:
+
+```sql
+update public.productpulse_settings
+set public_beta_mode = false, updated_at = now()
+where singleton = true;
+```
+
+Keep the app secret and database flag aligned. Do not set the database flag to false while the public beta is still active. The migration is not applied automatically by GitHub or Streamlit; production enforcement is not active until the owner applies it and verifies the trigger.

@@ -10,10 +10,11 @@ from urllib.parse import quote_plus
 import pandas as pd
 import streamlit as st
 from pytrends.request import TrendReq
+from postgrest import CountMethod
 from supabase import create_client
 from stripe import StripeClient
 from openai import OpenAI
-from productpulse_logic import calculate_opportunity_estimate, calculate_unit_economics, comparison_score_label, missing_comparison_assessments, research_widget_key, safe_csv_export
+from productpulse_logic import calculate_opportunity_estimate, calculate_unit_economics, calendar_month_bounds, comparison_score_label, missing_comparison_assessments, research_widget_key, safe_csv_export
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import letter
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
@@ -360,6 +361,24 @@ def load_reports():
     except Exception:
         st.error("Saved reports could not be loaded. Check the research_reports table and its row-level security policies.")
         return []
+
+
+def count_reports_this_month():
+    """Count this account's reports with a lightweight exact-count query."""
+    month_start, next_month_start = calendar_month_bounds(date.today())
+    response = (
+        supabase.table("research_reports")
+        .select("id", count=CountMethod.exact, head=True)
+        .eq("user_id", user_id)
+        .gte("created_at", month_start)
+        .lt("created_at", next_month_start)
+        .execute()
+    )
+    report_count = getattr(response, "count", None)
+    if report_count is None:
+        raise RuntimeError("The monthly report count could not be verified.")
+    return int(report_count)
+
 
 def save_report(product_name, report_data):
     supabase.table("research_reports").insert({
@@ -1073,16 +1092,21 @@ elif page == "Research":
         st.download_button("Download JSON report", json.dumps(report_data, indent=2), file_name=f"ProductPulse_{safe_filename}_Report.json", mime="application/json", use_container_width=True)
     active_subscription = get_subscription()
     paid_member = premium_features_available(active_subscription)
-    current_month = date.today().strftime("%Y-%m")
-    reports_this_month = sum(
-        1 for saved in load_reports()
-        if str(saved.get("created_at", "")).startswith(current_month)
-    )
+    reports_this_month = None
     if not paid_member:
-        st.caption(f"Free plan: {reports_this_month}/2 reports saved this month.")
+        try:
+            reports_this_month = count_reports_this_month()
+            st.caption(f"Free plan: {reports_this_month}/2 reports saved this month.")
+        except Exception:
+            st.warning(
+                "We couldn't verify your monthly Free report allowance. Saving is paused for now; "
+                "you can still download this report and try saving again shortly."
+            )
     if st.button("Save this research to my account", type="primary", use_container_width=True):
-        if not paid_member and reports_this_month >= 2:
-            st.warning("You've reached the Free plan's 2 saved reports for this month. Upgrade to Premium for unlimited saved reports.")
+        if not paid_member and reports_this_month is None:
+            st.error("Your Free report allowance could not be verified, so this report was not saved. Please try again shortly.")
+        elif not paid_member and reports_this_month >= 2:
+            st.warning("You've reached the Free plan's 2 saved reports this month. Upgrade to Premium for unlimited saved reports.")
             st.button("View Premium plans", type="primary", on_click=navigate_to, args=("Plans & billing",))
         else:
             try:
