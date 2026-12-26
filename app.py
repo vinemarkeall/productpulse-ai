@@ -368,10 +368,8 @@ def count_reports_this_month():
     month_start, next_month_start = calendar_month_bounds(date.today())
     response = (
         supabase.table("research_reports")
-        .select("id")
+        .select("id", count=CountMethod.exact, head=True)
         .eq("user_id", user_id)
-        .count(CountMethod.exact)
-        .head()
         .gte("created_at", month_start)
         .lt("created_at", next_month_start)
         .execute()
