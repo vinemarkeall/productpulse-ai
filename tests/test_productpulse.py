@@ -527,7 +527,10 @@ def test_free_report_quota_uses_exact_count_and_fails_closed():
     source = (ROOT / "app.py").read_text(encoding="utf-8")
 
     assert 'def count_reports_this_month()' in source
-    assert '.select("id", count="exact", head=True)' in source
+    assert "from postgrest import CountMethod" in source
+    assert '.select("id")' in source
+    assert '.count(CountMethod.EXACT)' in source
+    assert '.head()' in source
     assert '.gte("created_at", month_start)' in source
     assert '.lt("created_at", next_month_start)' in source
     assert 'if report_count is None:' in source
