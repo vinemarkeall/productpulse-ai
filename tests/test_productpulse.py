@@ -544,7 +544,9 @@ def test_free_report_quota_has_database_side_enforcement_migration():
     assert "create table if not exists public.productpulse_settings" in migration
     assert "public_beta_mode boolean not null default true" in migration
     assert "alter table public.productpulse_settings enable row level security" in migration
-    assert "revoke all on table public.productpulse_settings from anon, authenticated" in migration
+    assert "revoke all on table public.productpulse_settings from public, anon, authenticated, service_role" in migration
+    assert "revoke all on function public.enforce_free_research_report_limit() from public, anon, authenticated, service_role" in migration
+    assert "if beta_mode is null then" in migration
     assert "security definer" in migration
     assert "set search_path = ''" in migration
     assert "auth.uid() is null or auth.uid() <> new.user_id" in migration
