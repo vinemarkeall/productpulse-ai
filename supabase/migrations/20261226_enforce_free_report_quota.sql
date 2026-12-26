@@ -1,0 +1,86 @@
+-- Enforce the Free plan's monthly saved-report limit at the database boundary.
+-- Beta mode defaults to true so applying this migration does not change current
+-- public-beta behavior. The owner must disable it explicitly before ending beta.
+
+create table if not exists public.productpulse_settings (
+  singleton boolean primary key default true check (singleton),
+  public_beta_mode boolean not null default true,
+  updated_at timestamptz not null default now()
+);
+
+insert into public.productpulse_settings (singleton, public_beta_mode)
+values (true, true)
+on conflict (singleton) do nothing;
+
+alter table public.productpulse_settings enable row level security;
+revoke all on table public.productpulse_settings from public, anon, authenticated;
+grant all on table public.productpulse_settings to service_role;
+
+create or replace function public.enforce_free_research_report_limit()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  beta_mode boolean;
+  subscription_status text;
+  existing_reports bigint;
+begin
+  -- The authenticated caller may only create a report for their own account.
+  if auth.uid() is null or auth.uid() <> new.user_id then
+    raise exception 'Report owner must match the authenticated user.'
+      using errcode = '42501';
+  end if;
+
+  select settings.public_beta_mode
+    into beta_mode
+    from public.productpulse_settings as settings
+   where settings.singleton = true;
+
+  -- Missing configuration fails open only for the explicitly documented beta
+  -- default; the app's own Free-plan check remains active in the UI.
+  if coalesce(beta_mode, true) then
+    return new;
+  end if;
+
+  -- Serialize inserts for this account to prevent concurrent requests from
+  -- both using the same final Free-plan report slot.
+  perform pg_catalog.pg_advisory_xact_lock(
+    pg_catalog.hashtextextended(new.user_id::text, 0)
+  );
+
+  select subscription.status
+    into subscription_status
+    from public.subscriptions as subscription
+   where subscription.user_id = new.user_id;
+
+  if subscription_status in ('active', 'trialing') then
+    return new;
+  end if;
+
+  select count(*)
+    into existing_reports
+    from public.research_reports as report
+   where report.user_id = new.user_id
+     and report.created_at >= pg_catalog.date_trunc('month', pg_catalog.now())
+     and report.created_at < (
+       pg_catalog.date_trunc('month', pg_catalog.now()) + interval '1 month'
+     );
+
+  if existing_reports >= 2 then
+    raise exception 'Free plan allows at most 2 saved research reports per calendar month.'
+      using errcode = 'P0001';
+  end if;
+
+  return new;
+end;
+$function$;
+
+revoke all on function public.enforce_free_research_report_limit() from public, anon, authenticated;
+
+drop trigger if exists enforce_free_research_report_limit on public.research_reports;
+create trigger enforce_free_research_report_limit
+before insert on public.research_reports
+for each row
+execute function public.enforce_free_research_report_limit();
