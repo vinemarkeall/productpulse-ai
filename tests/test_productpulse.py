@@ -559,3 +559,12 @@ def test_free_report_quota_has_database_side_enforcement_migration():
     assert "subscription_status in ('active', 'trialing')" in migration
     assert "existing_reports >= 2" in migration
     assert "before insert on public.research_reports" in migration
+
+
+def test_supabase_postgrest_exact_count_dependency_is_available_when_installed():
+    try:
+        from postgrest import CountMethod
+    except ImportError:
+        pytest.skip("The lightweight syntax workflow does not install app dependencies.")
+
+    assert CountMethod.EXACT.value == "exact"
