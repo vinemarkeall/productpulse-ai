@@ -7,6 +7,7 @@ tested without loading application secrets or connecting to external services.
 import csv
 import hashlib
 from io import StringIO
+from datetime import date
 from math import isfinite
 
 
@@ -217,6 +218,23 @@ def calculate_opportunity_estimate(
         "signal_count": len(signals),
         "signals": [name for _, _, name in signals],
     }
+
+
+
+def calendar_month_bounds(today):
+    """Return ISO date bounds for the calendar month containing today.
+
+    The upper bound is exclusive, so timestamp queries include the full final
+    day without relying on string-prefix matching.
+    """
+    if not isinstance(today, date):
+        raise TypeError("today must be a date")
+    month_start = date(today.year, today.month, 1)
+    if today.month == 12:
+        next_month_start = date(today.year + 1, 1, 1)
+    else:
+        next_month_start = date(today.year, today.month + 1, 1)
+    return month_start.isoformat(), next_month_start.isoformat()
 
 
 def comparison_score_label(candidate_count):
