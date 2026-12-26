@@ -370,7 +370,7 @@ def count_reports_this_month():
         supabase.table("research_reports")
         .select("id")
         .eq("user_id", user_id)
-        .count(CountMethod.EXACT)
+        .count(CountMethod.exact)
         .head()
         .gte("created_at", month_start)
         .lt("created_at", next_month_start)
