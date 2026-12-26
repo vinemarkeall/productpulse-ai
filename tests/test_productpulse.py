@@ -9,7 +9,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from productpulse_logic import calculate_opportunity_estimate, calculate_unit_economics, comparison_score_label, research_widget_key, safe_csv_export
+from productpulse_logic import calculate_opportunity_estimate, calculate_unit_economics, calendar_month_bounds, comparison_score_label, research_widget_key, safe_csv_export
 
 
 def test_streamlit_app_compiles():
@@ -514,3 +514,41 @@ def test_research_page_scopes_product_specific_inputs_and_ai_consent():
         assert f'research_key("{field}")' in source
     assert 'ai_consent_key = research_widget_key(product, f"ai_data_consent_{ai_payload_fingerprint[:12]}")' in source
     assert "key=ai_consent_key" in source
+
+
+def test_calendar_month_bounds_include_full_month_and_handle_year_rollover():
+    from datetime import date
+
+    assert calendar_month_bounds(date(2026, 12, 26)) == ("2026-12-01", "2027-01-01")
+    assert calendar_month_bounds(date(2027, 2, 14)) == ("2027-02-01", "2027-03-01")
+
+
+def test_free_report_quota_uses_exact_count_and_fails_closed():
+    source = (ROOT / "app.py").read_text(encoding="utf-8")
+
+    assert 'def count_reports_this_month()' in source
+    assert '.select("id", count="exact", head=True)' in source
+    assert '.gte("created_at", month_start)' in source
+    assert '.lt("created_at", next_month_start)' in source
+    assert 'if report_count is None:' in source
+    assert 'reports_this_month is None' in source
+    assert "Saving is paused for now" in source
+    assert '1 for saved in load_reports()' not in source
+
+
+def test_free_report_quota_has_database_side_enforcement_migration():
+    migration = (
+        ROOT / "supabase" / "migrations" / "20261226_enforce_free_report_quota.sql"
+    ).read_text(encoding="utf-8").lower()
+
+    assert "create table if not exists public.productpulse_settings" in migration
+    assert "public_beta_mode boolean not null default true" in migration
+    assert "alter table public.productpulse_settings enable row level security" in migration
+    assert "revoke all on table public.productpulse_settings from anon, authenticated" in migration
+    assert "security definer" in migration
+    assert "set search_path = ''" in migration
+    assert "auth.uid() is null or auth.uid() <> new.user_id" in migration
+    assert "pg_advisory_xact_lock" in migration
+    assert "status in ('active', 'trialing')" in migration
+    assert "existing_reports >= 2" in migration
+    assert "before insert on public.research_reports" in migration
