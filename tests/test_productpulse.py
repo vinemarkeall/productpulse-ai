@@ -567,4 +567,4 @@ def test_supabase_postgrest_exact_count_dependency_is_available_when_installed()
     except ImportError:
         pytest.skip("The lightweight syntax workflow does not install app dependencies.")
 
-    assert CountMethod.EXACT.value == "exact"
+    assert CountMethod.exact.value == "exact"
