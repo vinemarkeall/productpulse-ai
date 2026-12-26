@@ -551,6 +551,6 @@ def test_free_report_quota_has_database_side_enforcement_migration():
     assert "set search_path = ''" in migration
     assert "auth.uid() is null or auth.uid() <> new.user_id" in migration
     assert "pg_advisory_xact_lock" in migration
-    assert "status in ('active', 'trialing')" in migration
+    assert "subscription_status in ('active', 'trialing')" in migration
     assert "existing_reports >= 2" in migration
     assert "before insert on public.research_reports" in migration
