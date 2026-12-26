@@ -93,7 +93,7 @@ Keep `PUBLIC_BETA_MODE = "true"` in Streamlit secrets while inviting initial use
 
 The Free plan's two-saved-reports-per-calendar-month limit is checked in the app and can also be enforced at the database boundary. The migration `supabase/migrations/20261226_enforce_free_report_quota.sql` adds a per-account insert trigger. It exempts active/trialing subscriptions and serializes concurrent inserts for the same account so two simultaneous requests cannot both pass the final available slot.
 
-The migration creates a restricted `public.productpulse_settings` row with `public_beta_mode = true` by default. This preserves the existing beta behavior when the migration is first applied. The settings table has RLS enabled and no table privileges for `anon` or `authenticated`.
+The migration creates a restricted `public.productpulse_settings` row with `public_beta_mode = true` by default. This preserves the existing beta behavior when the migration is first applied. The settings table has RLS enabled and no table privileges for `public`, `anon`, `authenticated`, or `service_role`; the trigger's owner-only function reads it.
 
 **Owner step before ending the beta:** after confirming the migration is applied, switch the Streamlit `PUBLIC_BETA_MODE` secret to `"false"` and update the database setting in the Supabase SQL Editor:
 
