@@ -10,6 +10,7 @@ from urllib.parse import quote_plus
 import pandas as pd
 import streamlit as st
 from pytrends.request import TrendReq
+from postgrest import CountMethod
 from supabase import create_client
 from stripe import StripeClient
 from openai import OpenAI
@@ -367,8 +368,10 @@ def count_reports_this_month():
     month_start, next_month_start = calendar_month_bounds(date.today())
     response = (
         supabase.table("research_reports")
-        .select("id", count="exact", head=True)
+        .select("id")
         .eq("user_id", user_id)
+        .count(CountMethod.EXACT)
+        .head()
         .gte("created_at", month_start)
         .lt("created_at", next_month_start)
         .execute()
