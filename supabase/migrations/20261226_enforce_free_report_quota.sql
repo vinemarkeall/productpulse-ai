@@ -32,6 +32,9 @@ begin
       using errcode = '42501';
   end if;
 
+  -- Do not trust a client-supplied created_at value for quota accounting.
+  new.created_at := pg_catalog.clock_timestamp();
+
   select settings.public_beta_mode
     into beta_mode
     from public.productpulse_settings as settings
@@ -54,6 +57,9 @@ begin
     pg_catalog.hashtextextended(new.user_id::text, 0)
   );
 
+  -- Refresh the trusted timestamp after any lock wait at a month boundary.
+  new.created_at := pg_catalog.clock_timestamp();
+
   select subscription.status
     into subscription_status
     from public.subscriptions as subscription
@@ -67,9 +73,9 @@ begin
     into existing_reports
     from public.research_reports as report
    where report.user_id = new.user_id
-     and report.created_at >= pg_catalog.date_trunc('month', pg_catalog.now())
+     and report.created_at >= pg_catalog.date_trunc('month', new.created_at)
      and report.created_at < (
-       pg_catalog.date_trunc('month', pg_catalog.now()) + interval '1 month'
+       pg_catalog.date_trunc('month', new.created_at) + interval '1 month'
      );
 
   if existing_reports >= 2 then
