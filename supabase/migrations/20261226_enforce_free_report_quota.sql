@@ -13,8 +13,7 @@ values (true, true)
 on conflict (singleton) do nothing;
 
 alter table public.productpulse_settings enable row level security;
-revoke all on table public.productpulse_settings from public, anon, authenticated;
-grant all on table public.productpulse_settings to service_role;
+revoke all on table public.productpulse_settings from public, anon, authenticated, service_role;
 
 create or replace function public.enforce_free_research_report_limit()
 returns trigger
@@ -38,9 +37,14 @@ begin
     from public.productpulse_settings as settings
    where settings.singleton = true;
 
-  -- Missing configuration fails open only for the explicitly documented beta
-  -- default; the app's own Free-plan check remains active in the UI.
-  if coalesce(beta_mode, true) then
+  -- A missing settings row is a configuration error, not permission to bypass
+  -- the quota. The migration inserts the beta-safe row above.
+  if beta_mode is null then
+    raise exception 'ProductPulse settings are missing; report saving is paused.'
+      using errcode = '55000';
+  end if;
+
+  if beta_mode then
     return new;
   end if;
 
@@ -77,7 +81,7 @@ begin
 end;
 $function$;
 
-revoke all on function public.enforce_free_research_report_limit() from public, anon, authenticated;
+revoke all on function public.enforce_free_research_report_limit() from public, anon, authenticated, service_role;
 
 drop trigger if exists enforce_free_research_report_limit on public.research_reports;
 create trigger enforce_free_research_report_limit
