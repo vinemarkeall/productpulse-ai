@@ -514,3 +514,13 @@ def test_research_page_scopes_product_specific_inputs_and_ai_consent():
         assert f'research_key("{field}")' in source
     assert 'ai_consent_key = research_widget_key(product, f"ai_data_consent_{ai_payload_fingerprint[:12]}")' in source
     assert "key=ai_consent_key" in source
+
+
+
+def test_supabase_connection_error_guides_owner_to_project_status_and_secret_configuration():
+    source = (ROOT / "app.py").read_text(encoding="utf-8")
+
+    assert "could not reach its configured Supabase project" in source
+    assert "Check that the project is active" in source
+    assert "SUPABASE_URL and SUPABASE_KEY are correct in Streamlit secrets" in source
+    assert "Never share the key in chat or commit it to Git" in source
