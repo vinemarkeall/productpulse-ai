@@ -125,7 +125,7 @@ except Exception:
         '<div class="pp-hero"><div class="pp-eyebrow">Product research workspace</div><h1>Make your next product decision with more clarity.</h1><p>Compare listings, understand demand signals, and estimate unit economics in one organized workspace.</p></div>',
         unsafe_allow_html=True,
     )
-    st.error("ProductPulse could not connect to its database. The app owner needs to check the SUPABASE_URL and SUPABASE_KEY secrets in Streamlit.")
+    st.error("ProductPulse could not reach its configured Supabase project. Check that the project is active and that SUPABASE_URL and SUPABASE_KEY are correct in Streamlit secrets. Never share the key in chat or commit it to Git.")
     st.stop()
 
 # ---------- Authentication callbacks ----------
