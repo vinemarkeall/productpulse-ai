@@ -524,8 +524,6 @@ def test_supabase_connection_failure_shows_customer_safe_message_and_logs_saniti
     assert "logging.getLogger(__name__).error(" in source
     assert "Supabase initialization failed (%s)." in source
     assert "type(exc).__name__" in source
-    assert (
-        "ProductPulse can't connect to its data service right now. "
-        "Please try again later. If the problem continues, contact support."
-    ) in source
+    assert "ProductPulse can't connect to its data service right now." in source
+    assert "Please try again later. If the problem continues, contact support." in source
     assert "Never share the key in chat or commit it to Git" not in source
