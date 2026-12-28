@@ -1,6 +1,7 @@
 import base64
 import hashlib
 import json
+import logging
 from io import BytesIO
 from xml.sax.saxutils import escape
 from datetime import date
@@ -120,12 +121,19 @@ try:
                 pass
         st.session_state.supabase_client = create_client(st.secrets["SUPABASE_URL"], supabase_key)
     supabase = st.session_state.supabase_client
-except Exception:
+except Exception as exc:
+    logging.getLogger(__name__).error(
+        "Supabase initialization failed (%s). Check project status and Streamlit secret configuration.",
+        type(exc).__name__,
+    )
     st.markdown(
         '<div class="pp-hero"><div class="pp-eyebrow">Product research workspace</div><h1>Make your next product decision with more clarity.</h1><p>Compare listings, understand demand signals, and estimate unit economics in one organized workspace.</p></div>',
         unsafe_allow_html=True,
     )
-    st.error("ProductPulse could not reach its configured Supabase project. Check that the project is active and that SUPABASE_URL and SUPABASE_KEY are correct in Streamlit secrets. Never share the key in chat or commit it to Git.")
+    st.error(
+        "ProductPulse can't connect to its data service right now. "
+        "Please try again later. If the problem continues, contact support."
+    )
     st.stop()
 
 # ---------- Authentication callbacks ----------
