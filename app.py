@@ -339,7 +339,7 @@ def save_competitor(product_name, brand, price, rating, reviews, marketplace):
     }).execute()
 
 def load_reports():
-    """Load the full account-owned research history in bounded pages."""
+    """Load account-owned reports, or return None if the read fails."""
     try:
         rows = []
         page_size = 500
@@ -358,8 +358,8 @@ def load_reports():
             offset += page_size
         return rows
     except Exception:
-        st.error("Saved reports could not be loaded. Check the research_reports table and its row-level security policies.")
-        return []
+        # A failed read is not the same as a successfully loaded empty library.
+        return None
 
 def save_report(product_name, report_data):
     supabase.table("research_reports").insert({
@@ -616,12 +616,17 @@ if page == "Overview":
         unsafe_allow_html=True,
     )
     reports = load_reports()
-    all_products = sorted({str(r.get("product", "")).strip() for r in reports if r.get("product")})
+    all_products = (
+        sorted({str(r.get("product", "")).strip() for r in reports if r.get("product")})
+        if reports is not None else []
+    )
     c1, c2, c3 = st.columns(3)
-    c1.metric("Saved reports", len(reports))
-    c2.metric("Products researched", len(all_products))
+    c1.metric("Saved reports", len(reports) if reports is not None else "Unavailable")
+    c2.metric("Products researched", len(all_products) if reports is not None else "Unavailable")
     c3.metric("Account", "Active")
-    if reports:
+    if reports is None:
+        st.warning("Saved reports are temporarily unavailable. A loading problem does not mean your reports were deleted.")
+    elif reports:
         st.write("")
         st.subheader("Recently researched")
         for recent_index, recent_item in enumerate(reports[:3]):
@@ -1073,15 +1078,25 @@ elif page == "Research":
         st.download_button("Download JSON report", json.dumps(report_data, indent=2), file_name=f"ProductPulse_{safe_filename}_Report.json", mime="application/json", use_container_width=True)
     active_subscription = get_subscription()
     paid_member = premium_features_available(active_subscription)
-    current_month = date.today().strftime("%Y-%m")
-    reports_this_month = sum(
-        1 for saved in load_reports()
-        if str(saved.get("created_at", "")).startswith(current_month)
-    )
+    reports_this_month = None
     if not paid_member:
-        st.caption(f"Free plan: {reports_this_month}/2 reports saved this month.")
+        saved_reports_for_quota = load_reports()
+        if saved_reports_for_quota is None:
+            st.warning(
+                "We couldn't verify your saved-report history, so Free-plan saving is paused. "
+                "You can still download this report and try again later."
+            )
+        else:
+            current_month = date.today().strftime("%Y-%m")
+            reports_this_month = sum(
+                1 for saved in saved_reports_for_quota
+                if str(saved.get("created_at", "")).startswith(current_month)
+            )
+            st.caption(f"Free plan: {reports_this_month}/2 reports saved this month.")
     if st.button("Save this research to my account", type="primary", use_container_width=True):
-        if not paid_member and reports_this_month >= 2:
+        if not paid_member and reports_this_month is None:
+            st.error("Your saved-report history could not be checked, so this report was not saved. Please try again later.")
+        elif not paid_member and reports_this_month >= 2:
             st.warning("You've reached the Free plan's 2 saved reports for this month. Upgrade to Premium for unlimited saved reports.")
             st.button("View Premium plans", type="primary", on_click=navigate_to, args=("Plans & billing",))
         else:
@@ -1157,7 +1172,9 @@ elif page == "Saved reports":
     st.title("Your research library")
     st.write("Find, review, and export the product research you've saved.")
     reports = load_reports()
-    if not reports:
+    if reports is None:
+        st.warning("Saved research is temporarily unavailable. Your library may not be empty; try again later.")
+    elif not reports:
         st.info("Your library is empty. Start a research session and save your first product report here.")
         st.button("Start researching", type="primary", on_click=navigate_to, args=("Research",))
     else:
@@ -1429,46 +1446,49 @@ elif page == "Product comparison":
     st.divider()
     st.subheader("Compare saved research reports")
     saved_for_comparison = load_reports()
-    latest_by_product = {}
-    for saved_item in saved_for_comparison:
-        saved_name = str(saved_item.get("product", "")).strip()
-        if saved_name and saved_name not in latest_by_product:
-            latest_by_product[saved_name] = saved_item.get("report", {}) or {}
-    saved_product_names = sorted(latest_by_product)
-    if not saved_product_names:
-        st.caption("Save research reports first; they will appear here for side-by-side comparison.")
+    if saved_for_comparison is None:
+        st.warning("Saved reports are temporarily unavailable, so saved-report comparisons cannot be loaded right now.")
     else:
-        selected_count = min(comparison_limit, len(saved_product_names))
-        selected_saved_products = st.multiselect(
-            "Choose saved products to compare",
-            options=saved_product_names,
-            default=saved_product_names[:selected_count],
-            max_selections=comparison_limit,
-            key="saved_report_product_compare",
-        )
-        if len(selected_saved_products) >= 2:
-            saved_compare_rows = []
-            for saved_name in selected_saved_products:
-                saved_data = latest_by_product[saved_name]
-                saved_compare_rows.append({
-                    "Product": saved_name,
-                    "Trends interest (relative /100)": saved_data.get("google_trends_interest"),
-                    "Competitor listings entered": saved_data.get("competitors_entered", 0),
-                    "Average entered competitor price ($)": saved_data.get("average_entered_competitor_price"),
-                    "Estimated profit / sale ($)": saved_data.get("estimated_profit"),
-                    "Estimated margin (%)": saved_data.get("estimated_margin_percent"),
-                    "Opportunity heuristic (/100)": saved_data.get("experimental_opportunity_estimate"),
-                    "Research group": saved_data.get("research_group", ""),
-                })
-            saved_compare_df = pd.DataFrame(saved_compare_rows)
-            st.dataframe(saved_compare_df, use_container_width=True, hide_index=True)
-            st.download_button("Download saved-report comparison (CSV)", safe_csv_export(saved_compare_df), file_name="ProductPulse_Saved_Research_Comparison.csv", mime="text/csv", use_container_width=True)
-            st.caption("Each row uses the latest saved report for that product. Google Trends is relative interest; competitor prices are manually entered; profitability and opportunity values are estimates. Missing values are not zero.")
-        elif len(saved_product_names) == 1:
-            st.info("Save at least one more distinct product report to compare saved research.")
-        if not comparison_premium:
-            st.caption("Premium unlocks saved-report comparisons for up to 8 products at once.")
-            st.button("Unlock Premium comparison", type="primary", on_click=navigate_to, args=("Plans & billing",), key="saved_compare_upgrade")
+        latest_by_product = {}
+        for saved_item in saved_for_comparison:
+            saved_name = str(saved_item.get("product", "")).strip()
+            if saved_name and saved_name not in latest_by_product:
+                latest_by_product[saved_name] = saved_item.get("report", {}) or {}
+        saved_product_names = sorted(latest_by_product)
+        if not saved_product_names:
+            st.caption("Save research reports first; they will appear here for side-by-side comparison.")
+        else:
+            selected_count = min(comparison_limit, len(saved_product_names))
+            selected_saved_products = st.multiselect(
+                "Choose saved products to compare",
+                options=saved_product_names,
+                default=saved_product_names[:selected_count],
+                max_selections=comparison_limit,
+                key="saved_report_product_compare",
+            )
+            if len(selected_saved_products) >= 2:
+                saved_compare_rows = []
+                for saved_name in selected_saved_products:
+                    saved_data = latest_by_product[saved_name]
+                    saved_compare_rows.append({
+                        "Product": saved_name,
+                        "Trends interest (relative /100)": saved_data.get("google_trends_interest"),
+                        "Competitor listings entered": saved_data.get("competitors_entered", 0),
+                        "Average entered competitor price ($)": saved_data.get("average_entered_competitor_price"),
+                        "Estimated profit / sale ($)": saved_data.get("estimated_profit"),
+                        "Estimated margin (%)": saved_data.get("estimated_margin_percent"),
+                        "Opportunity heuristic (/100)": saved_data.get("experimental_opportunity_estimate"),
+                        "Research group": saved_data.get("research_group", ""),
+                    })
+                saved_compare_df = pd.DataFrame(saved_compare_rows)
+                st.dataframe(saved_compare_df, use_container_width=True, hide_index=True)
+                st.download_button("Download saved-report comparison (CSV)", safe_csv_export(saved_compare_df), file_name="ProductPulse_Saved_Research_Comparison.csv", mime="text/csv", use_container_width=True)
+                st.caption("Each row uses the latest saved report for that product. Google Trends is relative interest; competitor prices are manually entered; profitability and opportunity values are estimates. Missing values are not zero.")
+            elif len(saved_product_names) == 1:
+                st.info("Save at least one more distinct product report to compare saved research.")
+            if not comparison_premium:
+                st.caption("Premium unlocks saved-report comparisons for up to 8 products at once.")
+                st.button("Unlock Premium comparison", type="primary", on_click=navigate_to, args=("Plans & billing",), key="saved_compare_upgrade")
 
 
 # ---------- Plans and billing ----------
