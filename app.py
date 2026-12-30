@@ -328,8 +328,8 @@ def load_competitors(product_name):
         )
         return response.data or []
     except Exception:
-        st.error("Saved competitors could not be loaded. Check the database table and its row-level security policies.")
-        return []
+        # A failed read is not the same as a successfully loaded empty list.
+        return None
 
 def save_competitor(product_name, brand, price, rating, reviews, marketplace):
     supabase.table("competitors").insert({
@@ -382,8 +382,8 @@ def load_comparison_candidates():
         )
         return response.data or []
     except Exception:
-        st.error("Saved product comparisons could not be loaded. The comparison table migration may still be deploying.")
-        return []
+        # A failed read is not the same as a successfully loaded empty list.
+        return None
 
 def save_comparison_candidate(candidate):
     supabase.table("product_comparison_candidates").insert({
@@ -405,8 +405,8 @@ def load_watchlist():
             .eq("user_id", user_id).order("created_at", desc=True).execute()
         ).data or []
     except Exception:
-        st.error("Your product watchlist could not be loaded. The watchlist database migration may still need to be applied.")
-        return []
+        # A failed read is not the same as a successfully loaded empty list.
+        return None
 
 def add_watchlist_item(product_name, target_price, notes):
     supabase.table("product_watchlist").insert({
@@ -728,19 +728,24 @@ elif page == "Research":
                 st.error("Could not save this competitor. Check the database table and your account's insert permissions.")
 
     saved_competitors = load_competitors(product)
-    competitors = pd.DataFrame(saved_competitors)
-    if not competitors.empty:
-        display = competitors.rename(columns={"brand":"Brand","price":"Price ($)","rating":"Rating","reviews":"Reviews","marketplace":"Marketplace"})
-        st.dataframe(display[["Brand","Price ($)","Rating","Reviews","Marketplace"]], use_container_width=True, hide_index=True)
-        avg_price = float(competitors["price"].mean())
-        m1, m2, m3 = st.columns(3)
-        m1.metric("Average entered price", "$" + f"{avg_price:,.2f}")
-        m2.metric("Lowest entered price", "$" + f"{float(competitors['price'].min()):,.2f}")
-        m3.metric("Highest entered price", "$" + f"{float(competitors['price'].max()):,.2f}")
-        st.caption("These statistics describe only the listings you entered, not the entire marketplace.")
-    else:
+    if saved_competitors is None:
+        competitors = pd.DataFrame()
         avg_price = None
-        st.info("No competitor listings saved for this product yet.")
+        st.warning("Saved competitor observations are temporarily unavailable. A loading problem does not mean your entries were deleted.")
+    else:
+        competitors = pd.DataFrame(saved_competitors)
+        if not competitors.empty:
+            display = competitors.rename(columns={"brand":"Brand","price":"Price ($)","rating":"Rating","reviews":"Reviews","marketplace":"Marketplace"})
+            st.dataframe(display[["Brand","Price ($)","Rating","Reviews","Marketplace"]], use_container_width=True, hide_index=True)
+            avg_price = float(competitors["price"].mean())
+            m1, m2, m3 = st.columns(3)
+            m1.metric("Average entered price", "$" + f"{avg_price:,.2f}")
+            m2.metric("Lowest entered price", "$" + f"{float(competitors['price'].min()):,.2f}")
+            m3.metric("Highest entered price", "$" + f"{float(competitors['price'].max()):,.2f}")
+            st.caption("These statistics describe only the listings you entered, not the entire marketplace.")
+        else:
+            avg_price = None
+            st.info("No competitor listings saved for this product yet.")
 
     st.divider()
     st.markdown('<div class="pp-section-label">03 · UNDERSTAND YOUR UNIT ECONOMICS</div>', unsafe_allow_html=True)
@@ -869,7 +874,7 @@ elif page == "Research":
         "target_selling_price": round(target_price, 2) if calculator_ready else None,
         "estimated_profit": round(profit, 2) if calculator_ready else None,
         "estimated_margin_percent": round(margin, 2) if calculator_ready else None,
-        "competitors_entered": len(competitors),
+        "competitors_entered": len(competitors) if saved_competitors is not None else None,
         "average_entered_competitor_price": round(avg_price, 2) if avg_price is not None else None,
         "google_trends_interest": trends_score if not trend_series.empty else None,
         "competitive_assessment": competition_score if competition_reviewed else None,
@@ -877,6 +882,11 @@ elif page == "Research":
         "experimental_opportunity_estimate": opportunity_score,
         "data_status": (
             "Marketplace information is manually entered; Google Trends is relative search interest, not sales volume. "
+            + (
+                "Saved competitor observations could not be loaded; prior entries were not assessed. "
+                if saved_competitors is None
+                else ""
+            )
             + (
                 "Unit economics are estimates based on the entered costs. "
                 if calculator_ready
@@ -905,7 +915,9 @@ elif page == "Research":
         if not trend_series.empty else
         "No usable Google Trends result was returned; demand remains unverified."
     )
-    if len(competitors) >= 3 and avg_price is not None:
+    if saved_competitors is None:
+        competition_read = "Saved competitor observations could not be loaded; prior entries were not assessed."
+    elif len(competitors) >= 3 and avg_price is not None:
         competition_read = f"{len(competitors)} manually entered competitor observations; average entered price ${avg_price:,.2f}. This is only the user's sample, not the full marketplace."
     elif len(competitors) > 0 and avg_price is not None:
         competition_read = f"Only {len(competitors)} manually entered competitor observation(s); average entered price ${avg_price:,.2f}. The sample is too small to characterize the market."
@@ -958,13 +970,18 @@ elif page == "Research":
             "product": report_data,
             "competitor_data": {
                 "source": "MANUALLY ENTERED BY USER; NOT INDEPENDENTLY VERIFIED",
-                "sample_size": len(saved_competitors),
-                "observations": [
-                    {"brand_or_seller": str(row.get("brand", ""))[:100], "price_usd": row.get("price"),
-                     "rating_out_of_5": row.get("rating"), "review_count": row.get("reviews"),
-                     "marketplace": str(row.get("marketplace", ""))[:40]}
-                    for row in saved_competitors[:12]
-                ],
+                "availability": "unavailable" if saved_competitors is None else "loaded",
+                "sample_size": len(saved_competitors) if saved_competitors is not None else None,
+                "observations": (
+                    [
+                        {"brand_or_seller": str(row.get("brand", ""))[:100], "price_usd": row.get("price"),
+                         "rating_out_of_5": row.get("rating"), "review_count": row.get("reviews"),
+                         "marketplace": str(row.get("marketplace", ""))[:40]}
+                        for row in saved_competitors[:12]
+                    ]
+                    if saved_competitors is not None
+                    else []
+                ),
             },
             "demand_data": {
                 "source": "GOOGLE TRENDS, IF PRESENT; RELATIVE SEARCH INTEREST, NOT SALES OR BUYER INTENT",
@@ -1021,6 +1038,7 @@ elif page == "Research":
                                 "9) Validation plan: give three specific, low-cost checks to complete before buying inventory. "
                                 "Separate calculations from qualitative judgment. Show formulas or arithmetic for derived "
                                 "scenario values. If a value is missing, say it is unavailable rather than guessing. "
+                                "If any source is marked unavailable, state that explicitly and do not interpret it as an empty result or zero observations. "
                                 "Do not guarantee results or present the opportunity heuristic as a forecast."
                             )},
                             {"role": "user", "content": json.dumps(ai_payload, default=str)},
@@ -1130,7 +1148,9 @@ elif page == "Product watchlist":
             else:
                 try:
                     existing_watchlist = load_watchlist()
-                    if any(str(item.get("product", "")).strip().lower() == watch_product.strip().lower() for item in existing_watchlist):
+                    if existing_watchlist is None:
+                        st.warning("Your watchlist is temporarily unavailable, so we couldn't check for duplicates. Please try again later.")
+                    elif any(str(item.get("product", "")).strip().lower() == watch_product.strip().lower() for item in existing_watchlist):
                         st.warning("That product is already on your watchlist.")
                     else:
                         add_watchlist_item(watch_product, watch_target, watch_notes)
@@ -1141,7 +1161,9 @@ elif page == "Product watchlist":
         st.divider()
         st.subheader("Your watchlist")
         watch_items = load_watchlist()
-        if not watch_items:
+        if watch_items is None:
+            st.warning("Your watchlist is temporarily unavailable. A loading problem does not mean your items were deleted.")
+        elif not watch_items:
             st.caption("Your watchlist is empty. Add a product above to keep it on your radar.")
         else:
             st.caption(f"{len(watch_items)} product(s) you're tracking.")
@@ -1330,46 +1352,51 @@ elif page == "Product comparison":
         add_candidate = st.form_submit_button("Add to comparison", type="primary", use_container_width=True)
 
     if add_candidate:
-        missing_assessments = missing_comparison_assessments(
-            demand_reviewed, competition_reviewed
-        )
-        if not candidate_name.strip():
-            st.warning("Enter a product name.")
-        elif candidate_price <= 0 or candidate_supplier <= 0:
-            st.warning("Enter a selling price and supplier cost greater than zero.")
-        elif missing_assessments:
-            st.warning(
-                "Before saving, review the available "
-                + " and ".join(missing_assessments)
-                + " information and intentionally select each rating."
-            )
-        elif len(candidates) >= comparison_limit:
-            st.warning(f"Your current plan allows {comparison_limit} comparison candidates. Premium unlocks up to 8 products at once.")
-            st.button("Explore Premium comparisons", type="primary", on_click=navigate_to, args=("Plans & billing",), key="comparison_upgrade_limit")
-        elif any(x["name"].strip().lower() == candidate_name.strip().lower() for x in candidates):
-            st.warning("That product is already in this comparison. Remove it first if you want to replace its figures.")
+        if candidates is None:
+            st.warning("Saved product comparisons are temporarily unavailable, so we couldn't verify your current comparison or plan limit. Please try again later.")
         else:
-            try:
-                save_comparison_candidate({
-                    "name": candidate_name.strip(),
-                    "selling_price": float(candidate_price),
-                    "supplier_cost": float(candidate_supplier),
-                    "shipping": float(candidate_shipping),
-                    "fees": float(candidate_fees),
-                    "ads": float(candidate_ads),
-                    "returns_cost": float(candidate_returns),
-                    "other_costs": float(candidate_other_costs),
-                    "competitor_price": float(candidate_comp_price) if candidate_comp_price > 0 else None,
-                    "demand_rating": int(candidate_demand),
-                    "competition_rating": int(candidate_competition),
-                })
-                st.success(f"Saved {candidate_name.strip()} to your account comparison.")
-                st.rerun()
-            except Exception:
-                st.error("Could not save this product. Check that the comparison table is available and your account has permission.")
+            missing_assessments = missing_comparison_assessments(
+                demand_reviewed, competition_reviewed
+            )
+            if not candidate_name.strip():
+                st.warning("Enter a product name.")
+            elif candidate_price <= 0 or candidate_supplier <= 0:
+                st.warning("Enter a selling price and supplier cost greater than zero.")
+            elif missing_assessments:
+                st.warning(
+                    "Before saving, review the available "
+                    + " and ".join(missing_assessments)
+                    + " information and intentionally select each rating."
+                )
+            elif len(candidates) >= comparison_limit:
+                st.warning(f"Your current plan allows {comparison_limit} comparison candidates. Premium unlocks up to 8 products at once.")
+                st.button("Explore Premium comparisons", type="primary", on_click=navigate_to, args=("Plans & billing",), key="comparison_upgrade_limit")
+            elif any(x["name"].strip().lower() == candidate_name.strip().lower() for x in candidates):
+                st.warning("That product is already in this comparison. Remove it first if you want to replace its figures.")
+            else:
+                try:
+                    save_comparison_candidate({
+                        "name": candidate_name.strip(),
+                        "selling_price": float(candidate_price),
+                        "supplier_cost": float(candidate_supplier),
+                        "shipping": float(candidate_shipping),
+                        "fees": float(candidate_fees),
+                        "ads": float(candidate_ads),
+                        "returns_cost": float(candidate_returns),
+                        "other_costs": float(candidate_other_costs),
+                        "competitor_price": float(candidate_comp_price) if candidate_comp_price > 0 else None,
+                        "demand_rating": int(candidate_demand),
+                        "competition_rating": int(candidate_competition),
+                    })
+                    st.success(f"Saved {candidate_name.strip()} to your account comparison.")
+                    st.rerun()
+                except Exception:
+                    st.error("Could not save this product. Check that the comparison table is available and your account has permission.")
 
     candidates = load_comparison_candidates()
-    if not candidates:
+    if candidates is None:
+        st.warning("Saved product comparisons are temporarily unavailable. A loading problem does not mean your candidates were deleted.")
+    elif not candidates:
         st.caption("Your comparison is empty. Add at least two products to see which has the strongest estimated profile.")
     else:
         comparison_rows = []
