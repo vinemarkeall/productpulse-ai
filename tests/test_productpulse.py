@@ -528,3 +528,27 @@ def test_saved_report_read_failure_is_not_misreported_as_an_empty_library_or_all
     assert 'if saved_for_comparison is None:' in source
     assert "Your library is empty." in source
 
+
+
+
+def test_other_saved_collections_distinguish_failed_reads_from_empty_lists():
+    source = (ROOT / "app.py").read_text(encoding="utf-8")
+    loaders = (
+        ("def load_competitors(product_name):", "\ndef save_competitor"),
+        ("def load_comparison_candidates():", "\ndef save_comparison_candidate"),
+        ("def load_watchlist():", "\ndef add_watchlist_item"),
+    )
+    for start, end in loaders:
+        loader = source.split(start, 1)[1].split(end, 1)[0]
+        assert "return None" in loader
+        assert "return []" not in loader
+
+    assert "if saved_competitors is None:" in source
+    assert '"competitors_entered": len(competitors) if saved_competitors is not None else None' in source
+    assert '"availability": "unavailable" if saved_competitors is None else "loaded"' in source
+    assert "If any source is marked unavailable" in source
+    assert "if candidates is None:" in source
+    assert "if existing_watchlist is None:" in source
+    assert "if watch_items is None:" in source
+    assert "Your comparison is empty." in source
+    assert "Your watchlist is empty." in source
