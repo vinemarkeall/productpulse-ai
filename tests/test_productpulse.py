@@ -546,6 +546,7 @@ def test_other_saved_collections_distinguish_failed_reads_from_empty_lists():
     assert "if saved_competitors is None:" in source
     assert '"competitors_entered": len(competitors) if saved_competitors is not None else None' in source
     assert '"availability": "unavailable" if saved_competitors is None else "loaded"' in source
+    assert '"Unavailable" if report_data.get("competitors_entered") is None' in source
     assert "If any source is marked unavailable" in source
     assert "if candidates is None:" in source
     assert "if existing_watchlist is None:" in source
