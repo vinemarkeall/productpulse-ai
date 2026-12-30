@@ -523,7 +523,10 @@ def build_pdf_report(report_data):
         ["Target selling price", format_money(report_data.get("target_selling_price"))],
         ["Estimated profit per sale", format_money(report_data.get("estimated_profit"))],
         ["Estimated profit margin", format_percent(report_data.get("estimated_margin_percent"))],
-        ["Competitor listings entered", str(report_data.get("competitors_entered", 0))],
+        ["Competitor listings entered", (
+            "Unavailable" if report_data.get("competitors_entered") is None
+            else str(report_data.get("competitors_entered", 0))
+        )],
         ["Average entered competitor price", (
             "Not available" if report_data.get("average_entered_competitor_price") is None
             else "$" + f'{report_data.get("average_entered_competitor_price", 0):,.2f}'
