@@ -4,6 +4,7 @@ import json
 from io import BytesIO
 from xml.sax.saxutils import escape
 from datetime import date
+from subscription_logic import SUBSCRIPTION_UNAVAILABLE, premium_access_available, subscription_state
 from pathlib import Path
 from urllib.parse import quote_plus
 
@@ -428,17 +429,18 @@ def get_subscription():
         )
         return result.data[0] if result.data else None
     except Exception:
-        return None
+        # A failed lookup is not proof that the account has no subscription.
+        return SUBSCRIPTION_UNAVAILABLE
 
 def premium_active(subscription):
-    return bool(subscription and subscription.get("status") in ("active", "trialing"))
+    return subscription_state(subscription) == "premium"
 
 def beta_features_enabled():
     """Keep premium previews open during the explicitly configured public beta."""
     return str(st.secrets.get("PUBLIC_BETA_MODE", "true")).lower() == "true"
 
-def premium_features_available(subscription=None):
-    return premium_active(subscription if subscription is not None else get_subscription()) or beta_features_enabled()
+def premium_features_available(subscription):
+    return premium_access_available(subscription, beta_features_enabled())
 
 def stripe_secret():
     return st.secrets.get("STRIPE_SECRET_KEY", "")
@@ -940,7 +942,12 @@ elif page == "Research":
     ai_key_is_placeholder = ai_key.lower() in {
         "your_openai_api_key", "replace_with_your_openai_api_key", "paste_your_openai_api_key"
     }
-    if not ai_feature_access:
+    if subscription_state(active_subscription) == "unavailable" and not beta_features_enabled():
+        st.warning(
+            "We couldn't verify your subscription status, so Premium AI access is temporarily unavailable. "
+            "Your plan and billing status have not been changed. Please try again shortly."
+        )
+    elif not ai_feature_access:
         st.markdown("**Premium feature · AI product assessment**")
         st.write("Get a structured second opinion that weighs demand signals, competition, unit economics, strengths, weaknesses, and next steps together.")
         st.button("Explore Premium", type="primary", use_container_width=True, on_click=navigate_to, args=("Plans & billing",), key="ai_upgrade_prompt")
@@ -1098,8 +1105,18 @@ elif page == "Product watchlist":
         '<div class="pp-hero"><div class="pp-eyebrow">PREMIUM PRODUCT WATCHLIST</div><h1>Keep promising ideas on your radar.</h1><p>Track products you may want to research, with target prices and notes to guide your next review.</p></div>',
         unsafe_allow_html=True,
     )
-    watchlist_access = premium_features_available(get_subscription())
-    if not watchlist_access:
+    watchlist_subscription = get_subscription()
+    watchlist_access_unavailable = (
+        subscription_state(watchlist_subscription) == "unavailable"
+        and not beta_features_enabled()
+    )
+    watchlist_access = premium_features_available(watchlist_subscription)
+    if watchlist_access_unavailable:
+        st.warning(
+            "We couldn't verify your subscription status, so the Premium watchlist is temporarily unavailable. "
+            "Your plan has not been changed. Please try again shortly."
+        )
+    elif not watchlist_access:
         st.info("Product watchlists are a Premium feature.")
         st.button("Explore Premium", type="primary", on_click=navigate_to, args=("Plans & billing",), key="watchlist_upgrade")
     else:
@@ -1490,7 +1507,12 @@ elif page == "Plans & billing":
         and str(st.secrets.get("PUBLIC_BETA_MODE", "true")).lower() != "true"
     )
 
-    if paid:
+    if subscription_state(subscription) == "unavailable":
+        st.warning(
+            "We couldn't verify your subscription status, so billing actions are temporarily unavailable. "
+            "Your subscription has not been changed. Please try again shortly."
+        )
+    elif paid:
         st.success("Premium subscription active")
         st.caption("Your subscription status is synchronized from Stripe. Changes may take a short time to appear after checkout or cancellation.")
         if subscription.get("current_period_end"):
