@@ -1512,6 +1512,16 @@ elif page == "Plans & billing":
             "We couldn't verify your subscription status, so billing actions are temporarily unavailable. "
             "Your subscription has not been changed. Please try again shortly."
         )
+        if beta_features_enabled():
+            st.info(
+                "Public beta access remains available while we verify your account. "
+                "Subscription details and billing actions will return once the status can be confirmed."
+            )
+        else:
+            st.info(
+                "We can't currently confirm whether your account is on Free or Premium. "
+                "No subscription or payment settings have been changed."
+            )
     elif paid:
         st.success("Premium subscription active")
         st.caption("Your subscription status is synchronized from Stripe. Changes may take a short time to appear after checkout or cancellation.")
