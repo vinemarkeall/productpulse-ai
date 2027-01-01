@@ -1491,7 +1491,7 @@ elif page == "Product comparison":
         selected_saved_products = st.multiselect(
             "Choose saved products to compare",
             options=saved_product_names,
-            default=saved_product_names[:selected_count],
+            default=[] if comparison_access_unavailable else saved_product_names[:selected_count],
             max_selections=comparison_limit,
             key="saved_report_product_compare",
             disabled=comparison_access_unavailable,
