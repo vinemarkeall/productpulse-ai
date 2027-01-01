@@ -1087,7 +1087,7 @@ elif page == "Research":
     reports_this_month = None
     if report_access_unavailable:
         st.warning(
-            "We couldn't verify your subscription status, so saved-report access is temporarily paused. "
+            "We couldn't verify your subscription status, so saving new reports is temporarily paused. "
             "You can still download this report. Your plan and billing status have not changed."
         )
     elif not paid_member:
