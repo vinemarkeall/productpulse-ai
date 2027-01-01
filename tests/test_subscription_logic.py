@@ -34,3 +34,17 @@ def test_app_preserves_subscription_lookup_failures_and_avoids_false_free_messag
     assert 'subscription_state(watchlist_subscription) == "unavailable"' in source
     assert 'subscription_state(subscription) == "unavailable"' in source
     assert "billing actions are temporarily unavailable" in source.lower()
+
+
+def test_unavailable_subscription_does_not_apply_free_report_or_comparison_prompts():
+    from pathlib import Path
+
+    source = (Path(__file__).resolve().parents[1] / "app.py").read_text(encoding="utf-8")
+
+    assert "report_access_unavailable" in source
+    assert "disabled=report_access_unavailable" in source
+    assert "comparison_access_unavailable" in source
+    assert "disabled=comparison_access_unavailable" in source
+    assert "if not comparison_premium and not comparison_access_unavailable:" in source
+    assert "Your plan has not changed." in source
+
