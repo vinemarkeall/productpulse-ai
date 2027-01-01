@@ -1079,16 +1079,33 @@ elif page == "Research":
     with d3:
         st.download_button("Download JSON report", json.dumps(report_data, indent=2), file_name=f"ProductPulse_{safe_filename}_Report.json", mime="application/json", use_container_width=True)
     active_subscription = get_subscription()
-    paid_member = premium_features_available(active_subscription)
-    current_month = date.today().strftime("%Y-%m")
-    reports_this_month = sum(
-        1 for saved in load_reports()
-        if str(saved.get("created_at", "")).startswith(current_month)
+    report_access_unavailable = (
+        subscription_state(active_subscription) == "unavailable"
+        and not beta_features_enabled()
     )
-    if not paid_member:
+    paid_member = premium_features_available(active_subscription)
+    reports_this_month = None
+    if report_access_unavailable:
+        st.warning(
+            "We couldn't verify your subscription status, so saved-report access is temporarily paused. "
+            "You can still download this report. Your plan and billing status have not changed."
+        )
+    elif not paid_member:
+        current_month = date.today().strftime("%Y-%m")
+        reports_this_month = sum(
+            1 for saved in load_reports()
+            if str(saved.get("created_at", "")).startswith(current_month)
+        )
         st.caption(f"Free plan: {reports_this_month}/2 reports saved this month.")
-    if st.button("Save this research to my account", type="primary", use_container_width=True):
-        if not paid_member and reports_this_month >= 2:
+    if st.button(
+        "Save this research to my account",
+        type="primary",
+        use_container_width=True,
+        disabled=report_access_unavailable,
+    ):
+        if not paid_member and reports_this_month is None:
+            st.error("Your saved-report history could not be checked, so this report was not saved. Please try again later.")
+        elif not paid_member and reports_this_month >= 2:
             st.warning("You've reached the Free plan's 2 saved reports for this month. Upgrade to Premium for unlimited saved reports.")
             st.button("View Premium plans", type="primary", on_click=navigate_to, args=("Plans & billing",))
         else:
@@ -1282,10 +1299,20 @@ elif page == "Saved reports":
 elif page == "Product comparison":
     st.title("Compare product ideas")
     comparison_subscription = get_subscription()
+    comparison_access_unavailable = (
+        subscription_state(comparison_subscription) == "unavailable"
+        and not beta_features_enabled()
+    )
     comparison_premium = premium_features_available(comparison_subscription)
     comparison_limit = 8 if comparison_premium else 2
     st.write("Compare product candidates using supplier costs, competitor observations, demand signals, and estimated unit economics.")
-    st.caption("Free: compare up to 2 candidates. Premium: compare up to 8 candidates and compare saved research reports side by side.")
+    if comparison_access_unavailable:
+        st.warning(
+            "We couldn't verify your subscription status, so new comparison saves and Premium saved-report comparisons "
+            "are temporarily paused. Existing saved candidates remain viewable; your plan has not changed."
+        )
+    else:
+        st.caption("Free: compare up to 2 candidates. Premium: compare up to 8 candidates and compare saved research reports side by side.")
     candidates = load_comparison_candidates()
 
     with st.form("comparison_candidate_form", clear_on_submit=True):
@@ -1327,7 +1354,12 @@ elif page == "Product comparison":
                 "I reviewed competing listings and intentionally selected this rating.",
                 value=False,
             )
-        add_candidate = st.form_submit_button("Add to comparison", type="primary", use_container_width=True)
+        add_candidate = st.form_submit_button(
+            "Add to comparison",
+            type="primary",
+            use_container_width=True,
+            disabled=comparison_access_unavailable,
+        )
 
     if add_candidate:
         missing_assessments = missing_comparison_assessments(
@@ -1462,6 +1494,7 @@ elif page == "Product comparison":
             default=saved_product_names[:selected_count],
             max_selections=comparison_limit,
             key="saved_report_product_compare",
+            disabled=comparison_access_unavailable,
         )
         if len(selected_saved_products) >= 2:
             saved_compare_rows = []
@@ -1483,7 +1516,7 @@ elif page == "Product comparison":
             st.caption("Each row uses the latest saved report for that product. Google Trends is relative interest; competitor prices are manually entered; profitability and opportunity values are estimates. Missing values are not zero.")
         elif len(saved_product_names) == 1:
             st.info("Save at least one more distinct product report to compare saved research.")
-        if not comparison_premium:
+        if not comparison_premium and not comparison_access_unavailable:
             st.caption("Premium unlocks saved-report comparisons for up to 8 products at once.")
             st.button("Unlock Premium comparison", type="primary", on_click=navigate_to, args=("Plans & billing",), key="saved_compare_upgrade")
 
