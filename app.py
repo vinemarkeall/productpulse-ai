@@ -4,6 +4,7 @@ import json
 from io import BytesIO
 from xml.sax.saxutils import escape
 from datetime import date
+from subscription_logic import SUBSCRIPTION_UNAVAILABLE, premium_access_available, subscription_state
 from pathlib import Path
 from urllib.parse import quote_plus
 
@@ -428,17 +429,18 @@ def get_subscription():
         )
         return result.data[0] if result.data else None
     except Exception:
-        return None
+        # A failed lookup is not proof that the account has no subscription.
+        return SUBSCRIPTION_UNAVAILABLE
 
 def premium_active(subscription):
-    return bool(subscription and subscription.get("status") in ("active", "trialing"))
+    return subscription_state(subscription) == "premium"
 
 def beta_features_enabled():
     """Keep premium previews open during the explicitly configured public beta."""
     return str(st.secrets.get("PUBLIC_BETA_MODE", "true")).lower() == "true"
 
-def premium_features_available(subscription=None):
-    return premium_active(subscription if subscription is not None else get_subscription()) or beta_features_enabled()
+def premium_features_available(subscription):
+    return premium_access_available(subscription, beta_features_enabled())
 
 def stripe_secret():
     return st.secrets.get("STRIPE_SECRET_KEY", "")
@@ -940,7 +942,12 @@ elif page == "Research":
     ai_key_is_placeholder = ai_key.lower() in {
         "your_openai_api_key", "replace_with_your_openai_api_key", "paste_your_openai_api_key"
     }
-    if not ai_feature_access:
+    if subscription_state(active_subscription) == "unavailable" and not beta_features_enabled():
+        st.warning(
+            "We couldn't verify your subscription status, so Premium AI access is temporarily unavailable. "
+            "Your plan and billing status have not been changed. Please try again shortly."
+        )
+    elif not ai_feature_access:
         st.markdown("**Premium feature · AI product assessment**")
         st.write("Get a structured second opinion that weighs demand signals, competition, unit economics, strengths, weaknesses, and next steps together.")
         st.button("Explore Premium", type="primary", use_container_width=True, on_click=navigate_to, args=("Plans & billing",), key="ai_upgrade_prompt")
@@ -1072,16 +1079,33 @@ elif page == "Research":
     with d3:
         st.download_button("Download JSON report", json.dumps(report_data, indent=2), file_name=f"ProductPulse_{safe_filename}_Report.json", mime="application/json", use_container_width=True)
     active_subscription = get_subscription()
-    paid_member = premium_features_available(active_subscription)
-    current_month = date.today().strftime("%Y-%m")
-    reports_this_month = sum(
-        1 for saved in load_reports()
-        if str(saved.get("created_at", "")).startswith(current_month)
+    report_access_unavailable = (
+        subscription_state(active_subscription) == "unavailable"
+        and not beta_features_enabled()
     )
-    if not paid_member:
+    paid_member = premium_features_available(active_subscription)
+    reports_this_month = None
+    if report_access_unavailable:
+        st.warning(
+            "We couldn't verify your subscription status, so saving new reports is temporarily paused. "
+            "You can still download this report. Your plan and billing status have not changed."
+        )
+    elif not paid_member:
+        current_month = date.today().strftime("%Y-%m")
+        reports_this_month = sum(
+            1 for saved in load_reports()
+            if str(saved.get("created_at", "")).startswith(current_month)
+        )
         st.caption(f"Free plan: {reports_this_month}/2 reports saved this month.")
-    if st.button("Save this research to my account", type="primary", use_container_width=True):
-        if not paid_member and reports_this_month >= 2:
+    if st.button(
+        "Save this research to my account",
+        type="primary",
+        use_container_width=True,
+        disabled=report_access_unavailable,
+    ):
+        if not paid_member and reports_this_month is None:
+            st.error("Your saved-report history could not be checked, so this report was not saved. Please try again later.")
+        elif not paid_member and reports_this_month >= 2:
             st.warning("You've reached the Free plan's 2 saved reports for this month. Upgrade to Premium for unlimited saved reports.")
             st.button("View Premium plans", type="primary", on_click=navigate_to, args=("Plans & billing",))
         else:
@@ -1098,8 +1122,18 @@ elif page == "Product watchlist":
         '<div class="pp-hero"><div class="pp-eyebrow">PREMIUM PRODUCT WATCHLIST</div><h1>Keep promising ideas on your radar.</h1><p>Track products you may want to research, with target prices and notes to guide your next review.</p></div>',
         unsafe_allow_html=True,
     )
-    watchlist_access = premium_features_available(get_subscription())
-    if not watchlist_access:
+    watchlist_subscription = get_subscription()
+    watchlist_access_unavailable = (
+        subscription_state(watchlist_subscription) == "unavailable"
+        and not beta_features_enabled()
+    )
+    watchlist_access = premium_features_available(watchlist_subscription)
+    if watchlist_access_unavailable:
+        st.warning(
+            "We couldn't verify your subscription status, so the Premium watchlist is temporarily unavailable. "
+            "Your plan has not been changed. Please try again shortly."
+        )
+    elif not watchlist_access:
         st.info("Product watchlists are a Premium feature.")
         st.button("Explore Premium", type="primary", on_click=navigate_to, args=("Plans & billing",), key="watchlist_upgrade")
     else:
@@ -1265,10 +1299,20 @@ elif page == "Saved reports":
 elif page == "Product comparison":
     st.title("Compare product ideas")
     comparison_subscription = get_subscription()
+    comparison_access_unavailable = (
+        subscription_state(comparison_subscription) == "unavailable"
+        and not beta_features_enabled()
+    )
     comparison_premium = premium_features_available(comparison_subscription)
     comparison_limit = 8 if comparison_premium else 2
     st.write("Compare product candidates using supplier costs, competitor observations, demand signals, and estimated unit economics.")
-    st.caption("Free: compare up to 2 candidates. Premium: compare up to 8 candidates and compare saved research reports side by side.")
+    if comparison_access_unavailable:
+        st.warning(
+            "We couldn't verify your subscription status, so new comparison saves and Premium saved-report comparisons "
+            "are temporarily paused. Existing saved candidates remain viewable; your plan has not changed."
+        )
+    else:
+        st.caption("Free: compare up to 2 candidates. Premium: compare up to 8 candidates and compare saved research reports side by side.")
     candidates = load_comparison_candidates()
 
     with st.form("comparison_candidate_form", clear_on_submit=True):
@@ -1310,7 +1354,12 @@ elif page == "Product comparison":
                 "I reviewed competing listings and intentionally selected this rating.",
                 value=False,
             )
-        add_candidate = st.form_submit_button("Add to comparison", type="primary", use_container_width=True)
+        add_candidate = st.form_submit_button(
+            "Add to comparison",
+            type="primary",
+            use_container_width=True,
+            disabled=comparison_access_unavailable,
+        )
 
     if add_candidate:
         missing_assessments = missing_comparison_assessments(
@@ -1442,9 +1491,10 @@ elif page == "Product comparison":
         selected_saved_products = st.multiselect(
             "Choose saved products to compare",
             options=saved_product_names,
-            default=saved_product_names[:selected_count],
+            default=[] if comparison_access_unavailable else saved_product_names[:selected_count],
             max_selections=comparison_limit,
             key="saved_report_product_compare",
+            disabled=comparison_access_unavailable,
         )
         if len(selected_saved_products) >= 2:
             saved_compare_rows = []
@@ -1466,7 +1516,7 @@ elif page == "Product comparison":
             st.caption("Each row uses the latest saved report for that product. Google Trends is relative interest; competitor prices are manually entered; profitability and opportunity values are estimates. Missing values are not zero.")
         elif len(saved_product_names) == 1:
             st.info("Save at least one more distinct product report to compare saved research.")
-        if not comparison_premium:
+        if not comparison_premium and not comparison_access_unavailable:
             st.caption("Premium unlocks saved-report comparisons for up to 8 products at once.")
             st.button("Unlock Premium comparison", type="primary", on_click=navigate_to, args=("Plans & billing",), key="saved_compare_upgrade")
 
@@ -1490,7 +1540,22 @@ elif page == "Plans & billing":
         and str(st.secrets.get("PUBLIC_BETA_MODE", "true")).lower() != "true"
     )
 
-    if paid:
+    if subscription_state(subscription) == "unavailable":
+        st.warning(
+            "We couldn't verify your subscription status, so billing actions are temporarily unavailable. "
+            "Your subscription has not been changed. Please try again shortly."
+        )
+        if beta_features_enabled():
+            st.info(
+                "Public beta access remains available while we verify your account. "
+                "Subscription details and billing actions will return once the status can be confirmed."
+            )
+        else:
+            st.info(
+                "We can't currently confirm whether your account is on Free or Premium. "
+                "No subscription or payment settings have been changed."
+            )
+    elif paid:
         st.success("Premium subscription active")
         st.caption("Your subscription status is synchronized from Stripe. Changes may take a short time to appear after checkout or cancellation.")
         if subscription.get("current_period_end"):
