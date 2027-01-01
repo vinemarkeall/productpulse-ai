@@ -48,4 +48,5 @@ def test_unavailable_subscription_does_not_apply_free_report_or_comparison_promp
     assert "if not comparison_premium and not comparison_access_unavailable:" in source
     assert "Your plan and billing status have not changed." in source
     assert "saving new reports is temporarily paused" in source
+    assert "default=[] if comparison_access_unavailable else saved_product_names[:selected_count]" in source
 
