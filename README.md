@@ -21,6 +21,24 @@ A Streamlit product-research workspace for competitor notes, Google Trends signa
 5. Add the exact Streamlit URL to Supabase Authentication > URL Configuration > Redirect URLs.
 6. Configure email confirmation, password-reset templates, and reliable SMTP before public launch.
 
+
+## Recovering an inactive Supabase project
+
+Supabase Free projects may be paused after a 7-day period of low database activity. See the [official project-pausing guide](https://supabase.com/docs/guides/platform/free-project-pausing) for current eligibility and restore instructions.
+
+If the app reports database or authentication errors:
+
+1. Open the Supabase Dashboard and select the **existing project referenced by the app's `SUPABASE_URL`**. Confirm its project reference and region before taking action.
+2. If that project is paused, use **Resume project** in the dashboard and wait until its status is `ACTIVE_HEALTHY` before running database checks or testing the app.
+3. Privately compare the project reference in the dashboard with the host in Streamlit's `SUPABASE_URL`. Never paste `SUPABASE_KEY`, service-role keys, access tokens, or the complete Streamlit secrets into an issue, chat, screenshot, or log.
+4. Do not create a replacement project or point the app at a different active project as a quick fix. That can make existing customer data appear missing and can split authentication, database, and billing records. A project switch requires an intentional migration plan, verified backups, schema and RLS checks, auth redirect updates, Edge Function configuration, and account-level testing.
+5. After the existing project is healthy, inspect its current tables and migration history before applying SQL. Do not blindly rerun `supabase/schema.sql` against an established customer database; use it for a new environment and verify the resulting RLS policies.
+6. Run the Supabase security, performance, and health advisors only after the project is healthy. Treat an unavailable or incomplete advisor response as inconclusive, not as a clean assessment.
+7. Test email confirmation, login, logout, password reset, and two-account data isolation. Then test report creation, reload, export, and deletion with non-production test accounts where possible.
+8. Review Streamlit and Supabase logs for the underlying failure without copying credentials or raw secret values into support messages.
+
+A few real database requests each day may help a Free project remain active, but Supabase does not guarantee that this prevents pausing. Do not generate artificial customer traffic. If customers will rely on continuous availability, compare the current paid-plan options and operating cost before launch.
+
 ## Data security
 
 The SQL schema creates customer tables and enables Row Level Security (RLS). Customers can only read/write their own competitor and report records. Subscription records are read-only to customers and are updated by the signed Stripe webhook.
