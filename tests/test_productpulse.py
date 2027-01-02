@@ -70,6 +70,8 @@ def test_subscription_webhook_verifies_stripe_signature():
     assert "STRIPE_WEBHOOK_SECRET" in source
     assert "supabase_user_id" in source
     assert "customer.subscription.deleted" in source
+    assert 'event.type === "customer.subscription.paused"' in source
+    assert 'event.type === "customer.subscription.resumed"' in source
     assert "checkout.session.async_payment_succeeded" in source
     assert "stripe.subscriptions.retrieve(eventSubscription.id)" in source
     assert 'apiVersion: "2026-11-18.endive"' in source
