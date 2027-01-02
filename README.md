@@ -68,6 +68,8 @@ Subscribe to:
 - `customer.subscription.created`
 - `customer.subscription.updated`
 - `customer.subscription.deleted`
+- `customer.subscription.paused`
+- `customer.subscription.resumed`
 
 The webhook verifies Stripe signatures and syncs subscription status. Test successful checkout, renewal/update, and cancellation before enabling paid entitlements or using live keys.
 
