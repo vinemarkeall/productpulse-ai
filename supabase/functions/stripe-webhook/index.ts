@@ -55,7 +55,9 @@ Deno.serve(async (req) => {
 
     if (event.type === "customer.subscription.created" ||
         event.type === "customer.subscription.updated" ||
-        event.type === "customer.subscription.deleted") {
+        event.type === "customer.subscription.deleted" ||
+        event.type === "customer.subscription.paused" ||
+        event.type === "customer.subscription.resumed") {
       const eventSubscription = event.data.object as Stripe.Subscription;
       // Fetch the current Stripe state so delayed/out-of-order events cannot
       // overwrite a newer subscription status in the ProductPulse database.
